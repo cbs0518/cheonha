@@ -110,6 +110,10 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .reach-arrow.mine { stroke: rgba(255, 96, 52, .95); stroke-width: 3.5; filter: drop-shadow(0 0 4px rgba(255, 110, 60, .8)); }
 #reachTip path { fill: rgba(210, 70, 40, .8); }
 #reachTipMine path { fill: #ff6034; }
+/* 탈취·교란: 사거리 화살표를 금빛으로 바꿔 굵어졌다 가늘어졌다 */
+.reach-arrow.pair { stroke: #ffd36b; stroke-width: 4; filter: drop-shadow(0 0 5px rgba(255, 200, 90, .95)); animation: pairPulse .7s ease-in-out infinite alternate; }
+#reachTipPair path { fill: #ffd36b; }
+@keyframes pairPulse { from { stroke-width: 3; opacity: .75; } to { stroke-width: 6; opacity: 1; } }
 #opponents .seats { position: absolute; inset: 56px 48px 60px; z-index: 2; pointer-events: none; }
 
 .seat {
@@ -1386,13 +1390,3 @@ h2 .ver { font-size: 12px; font-weight: 400; margin-left: 4px; }
 
 /* 탈취·교란: 쓰는 사람·당하는 사람 자리를 키우고 화살표로 잇는다 */
 .seat.pk-from, .seat.pk-to { scale: 1.2; z-index: 6; }
-#pairArrow { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 59; /* 카드 고르기 화면(60)의 펼친 카드 아래, 옅은 배경 바로 밑 */ pointer-events: none; overflow: visible; }
-#pairArrow[hidden] { display: none; }
-#pairPath {
-  fill: none; stroke: #ff6a3a; stroke-width: 4; stroke-linecap: round; stroke-dasharray: 10 6;
-  filter: drop-shadow(0 0 2px #000) drop-shadow(0 0 5px rgba(255, 90, 60, .9)); animation: pairflow .6s linear infinite;
-}
-@keyframes pairflow { to { stroke-dashoffset: -16; } }
-/* 남이 고르는 걸 구경할 때(z 20)도 펼친 카드 아래로 */
-body:has(#pick.watch) #pairArrow { z-index: 19; }
-#pairTip path { fill: #ff6a3a; }

@@ -14,7 +14,7 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&
 const IN_BROWSER = typeof window !== 'undefined';
 /** 게임 버전. 올릴 때마다 sw.js 의 VERSION(cheonha-vNN)과 같은 숫자로 함께 올린다.
  *  온라인 방은 방장과 버전이 같아야 들어갈 수 있다 (규칙·통신이 바뀌었을 수 있으므로) */
-const APP_VERSION = 'v102';
+const APP_VERSION = 'v103';
 
 let G = null;
 let uid = 0;
@@ -1168,26 +1168,6 @@ function clearPair() {
   for (const k of Object.keys(G.fx)) if (G.fx[k] === 'pk-from' || G.fx[k] === 'pk-to') delete G.fx[k];
   render();
 }
-/** 자리 사이 화살표 (pk-from → pk-to). render 끝에서 그린다 */
-function drawPairArrow() {
-  const svg = $('#pairArrow');
-  if (!svg) return;
-  const a = document.querySelector('#opponents .seat.pk-from');
-  const b = document.querySelector('#opponents .seat.pk-to');
-  if (!a || !b) { svg.setAttribute('hidden', ''); return; }
-  const ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect();
-  const ax = ra.left + ra.width / 2, ay = ra.top + ra.height / 2, bx = rb.left + rb.width / 2, by = rb.top + rb.height / 2;
-  const len = Math.hypot(bx - ax, by - ay) || 1, ux = (bx - ax) / len, uy = (by - ay) / len;
-  // 자리 네모의 가장자리에서 시작해 가장자리에서 끝나게
-  const edge = (r) => Math.min(r.width / 2 / Math.max(Math.abs(ux), 1e-3), r.height / 2 / Math.max(Math.abs(uy), 1e-3));
-  const sa = edge(ra) + 2, sb = edge(rb) + 4;
-  const x1 = ax + ux * sa, y1 = ay + uy * sa, x2 = bx - ux * sb, y2 = by - uy * sb;
-  // 살짝 휜 화살표 (곧은 선보다 눈에 잘 띈다)
-  const mx = (x1 + x2) / 2 - uy * len * 0.08, my = (y1 + y2) / 2 + ux * len * 0.08;
-  $('#pairPath').setAttribute('d', `M${x1.toFixed(1)} ${y1.toFixed(1)} Q${mx.toFixed(1)} ${my.toFixed(1)} ${x2.toFixed(1)} ${y2.toFixed(1)}`);
-  svg.removeAttribute('hidden');
-}
-
 async function strike(a, b, repel = false) {
   // 맞받아치기는 둘이 함께 움직이는 걸 볼 수 있게 조금 길게 (빠른 진행에서도 1초는 준다)
   // 때리는 연출은 연출 속도 설정과 상관없이 늘 같은 빠르기 (AI끼리만 남았을 때의 빨리 감기만 따른다)
@@ -1950,12 +1930,19 @@ function drawTableLines(el, all, me) {
   let out = '<defs>'
     + '<marker id="reachTip" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4.5" markerHeight="4.5" orient="auto"><path d="M0 0L10 5L0 10L3 5z"/></marker>'
     + '<marker id="reachTipMine" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4.5" markerHeight="4.5" orient="auto"><path d="M0 0L10 5L0 10L3 5z"/></marker>'
+    + '<marker id="reachTipPair" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4.5" markerHeight="4.5" orient="auto"><path d="M0 0L10 5L0 10L3 5z"/></marker>'
     + '</defs>';
-  if (me.alive && !G.over) {
-    const from = at(me);
-    const mine = G.current === me;
-    for (const p of all) {
-      if (p === me || !p.alive || !inRange(me, p)) continue;
+  // 탈취·교란 중이면 사거리 화살표 대신, 같은 모양의 화살표 하나만 (쓰는 사람 → 당하는 사람) 금빛으로 깜빡이며 보여 준다
+  const pid = (v) => { const k = Object.keys(G.fx).find((id) => G.fx[id] === v); return k === undefined ? null : G.players[+k]; };
+  const pf = pid('pk-from');
+  const pt = pid('pk-to');
+  const pairs = pf && pt ? [[pf, pt, 'pair']]
+    : me.alive && !G.over ? all.filter((p) => p !== me && p.alive && inRange(me, p)).map((p) => [me, p, G.current === me ? 'mine' : ''])
+      : [];
+  {
+    for (const [src, p, kind] of pairs) {
+      const from = at(src);
+      const mine = kind === 'mine';
       const to = at(p);
       const dx = to[0] - from[0];
       const dy = to[1] - from[1];
@@ -1964,13 +1951,15 @@ function drawTableLines(el, all, me) {
       const uy = dy / len;
       // 자리 카드에 겹치지 않게 양 끝을 줄이고, 바깥쪽(대상이 있는 쪽)으로 살짝 휘게.
       // 한 점에서 부채꼴로 퍼지므로 모두 바깥으로 조금만 휘면 서로 꼬이지 않는다
-      const a = [from[0] + ux * 52, from[1] + uy * 52];
-      const b = [to[0] - ux * 58, to[1] - uy * 58];
+      const k = kind === 'pair' ? 1.2 : 1; // 탈취·교란 중에는 두 자리가 커지므로 끝을 조금 더 띄운다
+      const a = [from[0] + ux * 52 * k, from[1] + uy * 52 * k];
+      const b = [to[0] - ux * 58 * k, to[1] - uy * 58 * k];
       const bend = Math.min(30, len * 0.1);
       const side = (dx >= 0 ? 1 : -1);
       const c = [(a[0] + b[0]) / 2 - uy * bend * side, (a[1] + b[1]) / 2 + ux * bend * side];
       const f = (v) => v.toFixed(1);
-      out += `<path class="reach-arrow${mine ? ' mine' : ''}" marker-end="url(#${mine ? 'reachTipMine' : 'reachTip'})" d="M${f(a[0])} ${f(a[1])} Q${f(c[0])} ${f(c[1])} ${f(b[0])} ${f(b[1])}"/>`;
+      const tip = kind === 'pair' ? 'reachTipPair' : mine ? 'reachTipMine' : 'reachTip';
+      out += `<path class="reach-arrow${kind ? ` ${kind}` : ''}" marker-end="url(#${tip})" d="M${f(a[0])} ${f(a[1])} Q${f(c[0])} ${f(c[1])} ${f(b[0])} ${f(b[1])}"/>`;
     }
   }
   svg.innerHTML = out;
@@ -2054,7 +2043,6 @@ function render() {
     }
   }
   renderChatBadge();
-  drawPairArrow();
 }
 
 function renderHint() {

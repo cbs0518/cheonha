@@ -110,9 +110,9 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .reach-arrow.mine { stroke: rgba(255, 96, 52, .95); stroke-width: 3.5; filter: drop-shadow(0 0 4px rgba(255, 110, 60, .8)); }
 #reachTip path { fill: rgba(210, 70, 40, .8); }
 #reachTipMine path { fill: #ff6034; }
-/* 탈취·교란: 사거리 화살표를 금빛으로 바꿔 굵어졌다 가늘어졌다 */
-.reach-arrow.pair { stroke: #ffd36b; stroke-width: 4; filter: drop-shadow(0 0 5px rgba(255, 200, 90, .95)); animation: pairPulse .7s ease-in-out infinite alternate; }
-#reachTipPair path { fill: #ffd36b; }
+/* 탈취·교란: 사거리 화살표를 진한 빨강으로 바꿔 굵어졌다 가늘어졌다 */
+.reach-arrow.pair { stroke: #ff4a2e; stroke-width: 4; filter: drop-shadow(0 0 5px rgba(255, 70, 40, .95)); animation: pairPulse .7s ease-in-out infinite alternate; }
+#reachTipPair path { fill: #ff4a2e; }
 @keyframes pairPulse { from { stroke-width: 3; opacity: .75; } to { stroke-width: 6; opacity: 1; } }
 #opponents .seats { position: absolute; inset: 56px 48px 60px; z-index: 2; pointer-events: none; }
 

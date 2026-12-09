@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <title>천하쟁패</title>
+  <meta name="description" content="삼국지 장수들이 정체를 숨기고 싸우는 카드 게임">
+  <meta name="theme-color" content="#1a1210">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="천하쟁패">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="app">
+    <header id="top">
+      <div class="brand" aria-label="천하쟁패">覇</div>
+      <div id="turnInfo"></div>
+      <div id="deckInfo"></div>
+      <button id="chatBtn" class="hbtn" aria-label="대화창"><svg viewBox="0 0 24 24"><path d="M4 5.5h16v10H10l-4.5 3.5V15.5H4z"/></svg></button>
+      <button id="soundBtn" class="hbtn" aria-label="효과음 켜기/끄기"></button>
+      <button id="menuBtn" class="hbtn" aria-label="메뉴"><svg viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h14"/></svg></button>
+    </header>
+
+    <section id="opponents"></section>
+
+    <section id="logBar" aria-label="전투 기록 (탭하면 전체 보기)"></section>
+
+    <section id="me"></section>
+
+    <section id="handArea">
+      <div id="rope" hidden><div class="ash"></div><div class="fuse"><i class="char"></i></div><div class="flame"><i class="glow"></i><i class="f1"></i><i class="f2"></i><i class="f3"></i></div></div>
+      <div id="hand"></div>
+    </section>
+
+    <footer id="actions">
+      <button id="cancelBtn" hidden>취소</button>
+      <div id="hint"></div>
+      <button id="endBtn" disabled>턴 종료</button>
+    </footer>
+  </div>
+
+  <div id="spot" class="hide" aria-live="polite"></div>
+
+  <svg id="aim" hidden aria-hidden="true">
+    <defs><marker id="aimTip" viewBox="0 0 10 10" refX="4" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0 0L10 5L0 10z"/></marker></defs>
+    <path id="aimPath" marker-end="url(#aimTip)"/>
+    <circle id="aimRing" r="22"/>
+  </svg>
+
+  <div id="chatPanel" hidden>
+    <div class="chat-head">
+      <b>대화</b>
+      <button id="chatClose" aria-label="대화창 닫기"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </div>
+    <div id="chatList"></div>
+    <div id="chatQuick"></div>
+    <form id="chatForm" autocomplete="off">
+      <input id="chatInput" maxlength="60" placeholder="장수들에게 말 걸기" enterkeyhint="send">
+      <button type="submit">전송</button>
+    </form>
+  </div>
+
+  <div id="modal" hidden>
+    <div id="modalSheet"></div>
+  </div>
+  <div id="toast" role="status"></div>
+
+  <script src="sfx.js"></script>
+  <script src="lines.js"></script>
+  <script src="fx.js"></script>
+  <script src="vendor/peerjs.min.js"></script>
+  <script src="net.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>

@@ -22,7 +22,7 @@
   --safe-b: env(safe-area-inset-bottom, 0px);
 }
 
-* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; touch-action: manipulation; } /* 두 번 톡 쳐도 확대되지 않게 */
 html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; } /* 화면 전체가 게임: 연출이 잠깐 화면 밖으로 나가도 스크롤바가 생겼다 사라지지 않게 */
 body {
   /* 먹으로 그린 산맥 실루엣 + 달 */
@@ -244,12 +244,14 @@ button { font: inherit; color: inherit; cursor: pointer; }
 
 /* 기록 줄 */
 #logBar {
-  flex: none;
+  flex: 1; min-width: 0; align-self: stretch; /* 턴 종료 버튼과 한 줄: 기록은 최근 2줄만 */
+  max-height: 46px;
+  display: flex; flex-direction: column; justify-content: flex-end; /* 높이만큼 최근 줄부터 보인다 (가로 화면은 더 많이) */
   background: rgba(0, 0, 0, .28);
   border: 1px solid #3c2c24;
   border-radius: 10px;
   padding: 5px 9px;
-  min-height: 58px;
+  min-height: 44px;
   font-size: 12px;
   line-height: 1.45;
   overflow: hidden;
@@ -431,7 +433,15 @@ button { font: inherit; color: inherit; cursor: pointer; }
 
 /* 하단 버튼 */
 #actions { flex: none; display: flex; align-items: center; gap: 8px; }
-#hint { flex: 1; font-size: 12px; line-height: 1.35; color: var(--muted); min-width: 0; max-height: 50px; overflow: hidden; }
+/* 안내 글: 손패 바로 위(탁자 아래 테두리)에 한 줄로 얹는다 */
+#hint {
+  position: absolute; left: 50%; bottom: calc(100% - 14px); translate: -50% 0; z-index: 3;
+  max-width: calc(100% - 12px); padding: 2px 10px; border-radius: 9px;
+  background: rgba(20, 12, 8, .78); border: 1px solid rgba(201, 154, 75, .35);
+  font-size: 11.5px; line-height: 1.45; color: var(--muted);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none;
+}
+#hint:empty { display: none; }
 #hint b { color: var(--ink); }
 #endBtn, #cancelBtn {
   height: 44px; padding: 0 16px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel); font-weight: 700;
@@ -1299,28 +1309,38 @@ body:has(#artView.show) #info { opacity: 0; pointer-events: none; }
 #pick.watch.show, #pick.watch .pk { pointer-events: none; }
 
 /* ───── 가로 화면 (휴대폰을 눕혔을 때): 왼쪽은 탁자, 오른쪽은 기록·손패·턴 종료 ───── */
-@media (orientation: landscape) and (max-height: 560px) {
+@media (orientation: landscape) and (max-height: 560px), (orientation: landscape) and (pointer: coarse) and (max-height: 1100px) { /* 휴대폰 가로, 폴더블·태블릿 가로 */
   #app {
     max-width: none;
     display: grid;
     /* 탁자가 화면 높이를 다 쓰고, 오른쪽 좁은 줄에 머리줄·기록·손패·턴 종료를 쌓는다 */
     grid-template-columns: minmax(0, 2.6fr) minmax(200px, 1fr);
-    grid-template-rows: auto minmax(0, 1fr) auto auto;
-    grid-template-areas: "opp top" "opp log" "opp hand" "opp act";
+    grid-template-rows: auto auto minmax(0, 1fr);
+    grid-template-areas: "opp top" "opp hand" "opp act";
     column-gap: 10px; row-gap: 5px;
     padding: calc(var(--safe-t) + 6px) max(10px, env(safe-area-inset-right)) max(calc(var(--safe-b) - 12px), 6px) max(10px, env(safe-area-inset-left));
   }
   #top { grid-area: top; }
   #opponents { grid-area: opp; min-height: 0; }
-  #logBar { grid-area: log; min-height: 0; max-height: 92px; align-self: end; font-size: 11px; padding: 4px 8px; }
+  /* 오른쪽 줄: 머리줄 → 손패 → 기록(남는 높이) → 취소·턴 종료 */
+  #actions {
+    display: grid; min-height: 0; gap: 6px;
+    grid-template-columns: auto 1fr;
+    grid-template-rows: minmax(0, 1fr) minmax(48px, 30%); /* 기록이 위를 채우고, 턴 종료가 아래 30% 를 채운다 */
+  }
+  #actions #logBar { grid-column: 1 / -1; max-height: none; min-height: 0; font-size: 11px; padding: 4px 8px; }
+  #actions #cancelBtn[hidden] { display: none; }
+  #actions #cancelBtn:not([hidden]) ~ #endBtn { grid-column: auto; }
+  #actions #endBtn { grid-column: 1 / -1; }
+  #cancelBtn, #endBtn { flex: 1; }
   #top .brand { width: 28px; height: 28px; }
   #me { display: none; }
   #handArea { grid-area: hand; }
   #hand { height: 118px; }
   #hand .card { font-size: 9.4px; }
   #actions { grid-area: act; }
-  #actions #hint { font-size: 11px; }
-  #endBtn { height: 36px; padding: 0 14px; }
+  #hint { bottom: auto; top: calc(100% + 2px); max-width: 100%; } /* 가로: 손패 바로 아래(기록 칸 위쪽 빈 곳)에 */
+  #actions #cancelBtn, #actions #endBtn { height: auto; font-size: 17px; } /* 남는 아래 공간을 채운다 */
 }
 
 /* ───── 휴대폰 브라우저: 홈 화면 설치 안내 ───── */

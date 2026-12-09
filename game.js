@@ -187,7 +187,7 @@ const fmtLinked = (s) => linkCards(esc(String(s))).replace(/⟦(\d+)⟧/g, (m, i
   const p = G && G.players[+id];
   return p ? `<span class="lk who" data-hero="${p.id}">${esc(dispName(p))}</span>` : '?';
 });
-function renderLogBar() { if (G) $('#logBar').innerHTML = G.log.slice(-3).map(logLine).join(''); }
+function renderLogBar() { if (G) $('#logBar').innerHTML = G.log.slice(-14).map(logLine).join(''); }
 const logLine = (e) => `<div class="ll ${e.cls}">${fmtLinked(e.ids ? logFor(e, meP().id) : e.text)}</div>`;
 
 /* ───────── 소리·이펙트 연결 (모듈이 없으면 아무것도 하지 않음) ───────── */
@@ -258,10 +258,7 @@ function setMoodLocal(id, emo, ms) {
   MOOD.set(id, { emo, until });
   const apply = () => {
     const e = moodOf(p);
-    for (const img of document.querySelectorAll(`img[data-por="${id}"]`)) {
-      const src = porSrc(p.hero, e);
-      if (!img.src.endsWith(src)) { delete img.dataset.f; img.src = src; }
-    }
+    for (const img of document.querySelectorAll(`img[data-por="${id}"]`)) swapSrc(img, porSrc(p.hero, e));
   };
   apply();
   setTimeout(() => { const m = MOOD.get(id); if (m && m.until === until) { MOOD.delete(id); apply(); } }, ms + 30);
@@ -269,7 +266,29 @@ function setMoodLocal(id, emo, ms) {
 /** 이번 판에 나오는 장수들의 표정 그림을 미리 받아 둔다 (처음 바뀔 때 깜빡이지 않도록) */
 function preloadMoods(players) {
   if (!IN_BROWSER) return;
-  for (const p of players) for (const e of EMOS) { const i = new Image(); i.src = porSrc(p.hero, e); }
+  for (const p of players) for (const e of EMOS) warmImg(porSrc(p.hero, e));
+}
+// 받아서 풀어 둔 그림을 붙잡아 둔다 (휴대폰이 메모리에서 버리지 않게)
+const WARM = new Map();
+function warmImg(src) {
+  let i = WARM.get(src);
+  if (!i) {
+    i = new Image();
+    i.src = src;
+    if (i.decode) i.decode().catch(() => {});
+    WARM.set(src, i);
+  }
+  return i;
+}
+/** 그림을 바꿀 때 새 그림이 다 준비된 뒤에 바꾼다 (그 사이 빈 칸으로 진영색 바탕이 비치지 않게) */
+function swapSrc(img, src) {
+  if (img.getAttribute('src') === src) return;
+  img.dataset.want = src;
+  const w = warmImg(src);
+  const done = () => { if (img.dataset.want === src) { delete img.dataset.f; img.src = src; } };
+  if (w.complete && w.naturalWidth) done();
+  else if (w.decode) w.decode().then(done, done);
+  else { w.addEventListener('load', done, { once: true }); w.addEventListener('error', done, { once: true }); }
 }
 
 // 자리(좌석) 요소
@@ -1657,11 +1676,15 @@ function isAlly(me, p) {
  *  휴대폰은 그림 요소를 새로 만들 때마다 한 프레임 동안 비어 보여 진영색 바탕이 깜빡였다 */
 function setHTMLKeepImgs(box, html) {
   const old = new Map();
-  for (const img of box.querySelectorAll('img[data-por]')) old.set(`${img.dataset.por}|${img.getAttribute('src')}`, img);
+  for (const img of box.querySelectorAll('img[data-por]')) if (!old.has(img.dataset.por)) old.set(img.dataset.por, img);
   box.innerHTML = html;
   for (const img of box.querySelectorAll('img[data-por]')) {
-    const keep = old.get(`${img.dataset.por}|${img.getAttribute('src')}`);
-    if (keep) { img.replaceWith(keep); old.delete(`${img.dataset.por}|${img.getAttribute('src')}`); }
+    const keep = old.get(img.dataset.por);
+    if (!keep) continue;
+    old.delete(img.dataset.por);
+    const want = img.getAttribute('src');
+    img.replaceWith(keep);
+    swapSrc(keep, want); // 표정이 바뀌었으면 새 그림이 준비된 뒤 바꾼다
   }
 }
 
@@ -3452,6 +3475,21 @@ function bind() {
 if (IN_BROWSER) {
   bind();
   applySound();
+  // 휴대폰 브라우저: 두 번 톡(확대)·두 손가락 확대를 막는다 (아이폰 사파리는 user-scalable=no 를 무시한다)
+  if (IN_BROWSER) {
+    let lastTouch = 0;
+    document.addEventListener('touchend', (e) => {
+      const now = Date.now();
+      if (now - lastTouch < 320 && !e.target.closest('input, textarea')) e.preventDefault();
+      lastTouch = now;
+    }, { passive: false });
+    ['gesturestart', 'gesturechange'].forEach((t) => document.addEventListener(t, (e) => e.preventDefault(), { passive: false }));
+  }
+  // 장수 기본 초상과 카드 그림을 처음부터 받아 둔다 (게임 중에 처음 보이면서 깜빡이지 않게)
+  if (IN_BROWSER) setTimeout(() => {
+    HEROES.forEach((h) => warmImg(porSrc(h, 'normal')));
+    Object.keys(CARDS).forEach((k) => warmImg(`cardimg/${k}.jpg`));
+  }, 300);
   const L = globalThis.LINES;
   if (L) $('#chatQuick').innerHTML = L.quick.map((q) => `<button type="button" data-q="${esc(q)}">${esc(q)}</button>`).join('');
   setInterval(timerTick, 100);
@@ -3466,6 +3504,25 @@ if (IN_BROWSER) {
   } else showStart();
 
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
-    navigator.serviceWorker.register('./sw.js').catch(() => {});
+    // 새 버전 자동 적용: 홈 화면 앱은 닫아도 메모리에 남아 있다가 그대로 다시 열리므로,
+    // 다시 보일 때마다 새 버전을 확인하고, 새 버전이 켜지면 게임 중이 아닐 때 새로고침한다
+    const hadCtrl = !!navigator.serviceWorker.controller;
+    let pendingReload = false;
+    const reloadIfIdle = () => {
+      if (!pendingReload) return;
+      if (G && !G.over) return; // 진행 중인 판은 끝까지 두고, 끝나거나 처음 화면에서 적용
+      if (globalThis.NET && globalThis.NET.role) return; // 온라인 방에 들어가 있으면 미룸
+      location.reload();
+    };
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (!hadCtrl) return; // 처음 설치될 때는 새로고침할 필요 없음
+      pendingReload = true;
+      reloadIfIdle();
+    });
+    setInterval(reloadIfIdle, 5000);
+    navigator.serviceWorker.register('./sw.js').then((reg) => {
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update().catch(() => {}); });
+      setInterval(() => reg.update().catch(() => {}), 30 * 60 * 1000);
+    }).catch(() => {});
   }
 }

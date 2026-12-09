@@ -699,11 +699,24 @@
     bubble(el, text, isMe) {
       if (!el || !el.getBoundingClientRect) return;
       const r = el.getBoundingClientRect();
-      const x = Math.min(W - 120, Math.max(120, r.left + r.width / 2));
       // 위쪽 공간이 모자라면 자리 아래에 띄운다
       const below = r.top < 70;
-      const y = below ? r.bottom - 4 : (isMe ? r.top - 4 : r.top + 6);
-      return domFx(`bubble${isMe ? ' me' : ''}${below ? ' below' : ''}`, text, x, y, 2800);
+      const at = (q) => [
+        Math.min(W - 120, Math.max(120, q.left + q.width / 2)),
+        below ? q.bottom - 4 : (isMe ? q.top - 4 : q.top + 6),
+      ];
+      const [x, y] = at(r);
+      const d = domFx(`bubble${isMe ? ' me' : ''}${below ? ' below' : ''}`, text, x, y, 2800);
+      // 키보드가 닫히거나 화면이 밀려도(모바일 사파리) 말풍선이 장수 자리를 따라가게 한다
+      const follow = () => {
+        if (!d.isConnected || !el.isConnected) return;
+        const [fx2, fy2] = at(el.getBoundingClientRect());
+        d.style.left = fx2 + 'px';
+        d.style.top = fy2 + 'px';
+        requestAnimationFrame(follow);
+      };
+      requestAnimationFrame(follow);
+      return d;
     },
 
     turn(text, sub) {

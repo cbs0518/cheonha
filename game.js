@@ -3348,6 +3348,8 @@ function bind() {
     const input = $('#chatInput');
     playerSay(input.value);
     input.value = '';
+    // 휴대폰은 보낸 뒤 키보드를 내려 테이블 위 말풍선이 보이게 한다
+    if (matchMedia('(pointer: coarse)').matches) input.blur();
   });
   $('#chatQuick').addEventListener('click', (e) => {
     const b = e.target.closest('[data-q]');

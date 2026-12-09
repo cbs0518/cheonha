@@ -1378,3 +1378,15 @@ h2 .ver { font-size: 12px; font-weight: 400; margin-left: 4px; }
 #nickInput { font-weight: 800; }
 /* 대화 줄의 말한 사람: 그 사람의 이름 색 */
 .lk.who.nc { font-weight: 800; font-style: normal; text-shadow: 0 1px 2px rgba(0, 0, 0, .8); }
+
+/* 카드 고르기 머리: 가져가는 사람 ▶ 당하는 사람 */
+.pk-duo { display: flex; align-items: center; gap: 14px; }
+.pk-side { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 14px; color: #fff; text-shadow: 0 2px 4px #000; }
+.pk-por { width: 64px; height: 64px; border-radius: 50%; overflow: hidden; border: 3px solid var(--gold); box-shadow: 0 0 14px rgba(224, 180, 92, .7); }
+.pk-por img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.pk-side.to .pk-por { border-color: #ff5a3c; box-shadow: 0 0 16px rgba(255, 90, 60, .8); }
+.pk-verb { display: flex; flex-direction: column; align-items: center; font-size: 15px; font-weight: 900; color: #ffb27a; text-shadow: 0 2px 4px #000; }
+.pk-arrow { font-size: 26px; color: #ff7a4a; line-height: 1; animation: nudge .5s ease-in-out infinite alternate; }
+/* 탁자 위: 가져가는 사람 금빛, 당하는 사람 붉은 테두리 */
+.seat.pk-from { box-shadow: 0 0 0 3px var(--gold), 0 0 18px rgba(224, 180, 92, .8); }
+.seat.pk-to { box-shadow: 0 0 0 3px #ff5a3c, 0 0 20px rgba(255, 90, 60, .85); }

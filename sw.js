@@ -1,5 +1,5 @@
 // 오프라인 실행용 서비스 워커
-const VERSION = 'cheonha-v113';
+const VERSION = 'cheonha-v114';
 const ASSETS = [
   './',
   './index.html',
@@ -22,8 +22,7 @@ const ASSETS = [
   .concat(["caocao", "diaochan", "guanyu", "huangzhong", "huatuo", "liubei", "lubu", "luxun", "simayi", "sunquan", "zhangfei", "zhangliao", "zhaoyun", "zhouyu", "zhuge"].flatMap((h) => ["", "_angry", "_hurt", "_smile", "_down"].map((e) => `./portraits/${h}${e}.jpg`)))
   .concat(["chibi", "changban", "guandu", "wuzhang", "luoyang"].map((f) => `./bg/${f}.jpg`))
   .concat(["caocao", "diaochan", "guanyu", "huangzhong", "huatuo", "liubei", "lubu", "luxun", "simayi", "sunquan", "zhangfei", "zhangliao", "zhaoyun", "zhouyu", "zhuge"].map((h) => `./art/${h}.jpg`))
-  .concat(["arrowhit", "bell1", "bell2", "block1", "block2", "burn", "card", "chat", "chop", "clash1", "clash2", "click", "close", "coins", "discard1", "discard2", "draw1", "draw2", "equip1", "equip2", "error", "heal", "hit1", "hit2", "miss", "open", "plank", "select", "shatter", "slash1", "slash2", "steal", "thud", "tick", "unsheathe", "whoosh"].map((n) => `./sounds/${n}.wav`))
-  .concat(["bgm", "bgm_chibi", "bgm_changban", "bgm_guandu", "bgm_wuzhang", "bgm_luoyang"].map((n) => `./sounds/${n}.mp3`));
+  .concat(["arrowhit", "bell1", "bell2", "block1", "block2", "burn", "card", "chat", "chop", "clash1", "clash2", "click", "close", "coins", "discard1", "discard2", "draw1", "draw2", "equip1", "equip2", "error", "heal", "hit1", "hit2", "miss", "open", "plank", "select", "shatter", "slash1", "slash2", "steal", "thud", "tick", "unsheathe", "whoosh"].map((n) => `./sounds/${n}.wav`));
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(VERSION).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting()));

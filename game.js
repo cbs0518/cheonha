@@ -14,7 +14,7 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&
 const IN_BROWSER = typeof window !== 'undefined';
 /** 게임 버전. 올릴 때마다 sw.js 의 VERSION(cheonha-vNN)과 같은 숫자로 함께 올린다.
  *  온라인 방은 방장과 버전이 같아야 들어갈 수 있다 (규칙·통신이 바뀌었을 수 있으므로) */
-const APP_VERSION = 'v113';
+const APP_VERSION = 'v114';
 
 let G = null;
 let uid = 0;
@@ -2753,7 +2753,7 @@ const RULES_HTML = `
     <ul class="cardlist">${HEROES.map((h) => `<li><b>${h.name}</b> (${h.faction}, 체력 ${h.hp}) <i>${h.skill}</i> — ${h.desc} <i>유언 [${h.last}]</i> ${h.lastDesc}</li>`).join('')}</ul>
     <h3>출처</h3>
     <p class="muted">장수 초상·카드 그림·전장 배경: Animagine XL 4.0 으로 직접 만든 그림 (CreativeML Open RAIL++-M) ·
-    효과음·배경 음악: Stable Audio Open 1.0 으로 직접 만든 소리 (Powered by Stability AI) · 온라인 연결: PeerJS (MIT). 자세한 목록은 CREDITS.md</p>
+    효과음: Stable Audio Open 1.0 으로 직접 만든 소리 (Powered by Stability AI) · 온라인 연결: PeerJS (MIT). 자세한 목록은 CREDITS.md</p>
   </div>
   <button class="primary big" data-act="close">닫기</button>`;
 
@@ -2987,7 +2987,6 @@ function showMenu() {
     <h2>메뉴</h2>
     <div class="settings">
       <button data-set="sound"><span>소리 (전체)</span><b>${settings.sound ? '켜짐' : '꺼짐'}</b></button>
-      <button data-set="music"><span>배경 음악</span><b>${settings.music ? '켜짐' : '꺼짐'}</b></button>
       ${hostish ? `<button data-set="timer"><span>턴 제한 시간</span><b>${tl}</b></button>
       <button data-set="speed"><span>연출 속도</span><b>${speedOf(settings.speed).name}</b></button>` : ''}
     </div>
@@ -3536,7 +3535,7 @@ function bindNet() {
 }
 
 function applySound() {
-  if (globalThis.SFX) { globalThis.SFX.setEnabled(settings.sound); if (globalThis.SFX.setMusic) globalThis.SFX.setMusic(settings.music); }
+  if (globalThis.SFX) { globalThis.SFX.setEnabled(settings.sound); if (globalThis.SFX.setMusic) globalThis.SFX.setMusic(false); } // 배경 음악은 일단 뺐다
   applySpeed();
   const b = IN_BROWSER && $('#soundBtn');
   if (b) {

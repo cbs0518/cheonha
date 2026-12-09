@@ -45,6 +45,10 @@
 
   <div id="spot" class="hide" aria-live="polite"></div>
 
+  <svg id="pairArrow" hidden aria-hidden="true">
+    <defs><marker id="pairTip" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="3" markerHeight="3" orient="auto"><path d="M0 0L10 5L0 10z"/></marker></defs>
+    <path id="pairPath" marker-end="url(#pairTip)"/>
+  </svg>
   <svg id="aim" hidden aria-hidden="true">
     <defs><marker id="aimTip" viewBox="0 0 10 10" refX="4" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0 0L10 5L0 10z"/></marker></defs>
     <path id="aimPath" marker-end="url(#aimTip)"/>

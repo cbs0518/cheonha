@@ -14,7 +14,7 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&
 const IN_BROWSER = typeof window !== 'undefined';
 /** 게임 버전. 올릴 때마다 sw.js 의 VERSION(cheonha-vNN)과 같은 숫자로 함께 올린다.
  *  온라인 방은 방장과 버전이 같아야 들어갈 수 있다 (규칙·통신이 바뀌었을 수 있으므로) */
-const APP_VERSION = 'v98';
+const APP_VERSION = 'v99';
 
 let G = null;
 let uid = 0;
@@ -1095,9 +1095,7 @@ async function playCard(p, card, target) {
         await resolveDuel(p, target);
         break;
       case 'steal': {
-        // 공격처럼 빼앗는 사람이 대상에게 달려들어, 누가 누구 것을 빼앗는지 보이게 한다
-        await strike(p, target);
-        fxE('tag', P(target), '탈취당함!');
+        await markPair(p, target);
         const x = await choosePick(p, target, '빼앗기');
         if (x) {
           await stealFx(p, target, x);
@@ -1110,8 +1108,7 @@ async function playCard(p, card, target) {
         break;
       }
       case 'sabotage': {
-        await strike(p, target);
-        fxE('tag', P(target), '교란당함!');
+        await markPair(p, target);
         const x = await choosePick(p, target, '부수기');
         if (x) {
           G.discard.push(x.c);
@@ -1128,6 +1125,7 @@ async function playCard(p, card, target) {
     }
   } finally {
     spotClose();
+    clearPair();
   }
   if (def.type === 'tactic' && p.hero.id === 'luxun' && p.alive) {
     draw(p, 1);
@@ -1152,6 +1150,38 @@ function heal(p, n) {
 
 /** 탁자 위에서 a 의 초상이 커지며 b 에게 날아가 내리찍는다. 부딪히는 순간까지 기다린다.
  * repel 이면 b 가 제자리에서 맞받아쳐 a 가 튕겨 나간다 */
+/** 탈취·교란: 쓰는 사람과 당하는 사람의 자리를 키우고 화살표로 잇는다 (끝날 때 clearPair) */
+async function markPair(p, t) {
+  G.fx[p.id] = 'pk-from';
+  G.fx[t.id] = 'pk-to';
+  render();
+  await sleep(700);
+}
+function clearPair() {
+  if (!G) return;
+  for (const k of Object.keys(G.fx)) if (G.fx[k] === 'pk-from' || G.fx[k] === 'pk-to') delete G.fx[k];
+  render();
+}
+/** 자리 사이 화살표 (pk-from → pk-to). render 끝에서 그린다 */
+function drawPairArrow() {
+  const svg = $('#pairArrow');
+  if (!svg) return;
+  const a = document.querySelector('#opponents .seat.pk-from');
+  const b = document.querySelector('#opponents .seat.pk-to');
+  if (!a || !b) { svg.setAttribute('hidden', ''); return; }
+  const ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect();
+  const ax = ra.left + ra.width / 2, ay = ra.top + ra.height / 2, bx = rb.left + rb.width / 2, by = rb.top + rb.height / 2;
+  const len = Math.hypot(bx - ax, by - ay) || 1, ux = (bx - ax) / len, uy = (by - ay) / len;
+  // 자리 네모의 가장자리에서 시작해 가장자리에서 끝나게
+  const edge = (r) => Math.min(r.width / 2 / Math.max(Math.abs(ux), 1e-3), r.height / 2 / Math.max(Math.abs(uy), 1e-3));
+  const sa = edge(ra) + 2, sb = edge(rb) + 4;
+  const x1 = ax + ux * sa, y1 = ay + uy * sa, x2 = bx - ux * sb, y2 = by - uy * sb;
+  // 살짝 휜 화살표 (곧은 선보다 눈에 잘 띈다)
+  const mx = (x1 + x2) / 2 - uy * len * 0.08, my = (y1 + y2) / 2 + ux * len * 0.08;
+  $('#pairPath').setAttribute('d', `M${x1.toFixed(1)} ${y1.toFixed(1)} Q${mx.toFixed(1)} ${my.toFixed(1)} ${x2.toFixed(1)} ${y2.toFixed(1)}`);
+  svg.removeAttribute('hidden');
+}
+
 async function strike(a, b, repel = false) {
   // 맞받아치기는 둘이 함께 움직이는 걸 볼 수 있게 조금 길게 (빠른 진행에서도 1초는 준다)
   // 때리는 연출은 연출 속도 설정과 상관없이 늘 같은 빠르기 (AI끼리만 남았을 때의 빨리 감기만 따른다)
@@ -2014,6 +2044,7 @@ function render() {
     }
   }
   renderChatBadge();
+  drawPairArrow();
 }
 
 function renderHint() {

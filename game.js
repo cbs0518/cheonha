@@ -14,7 +14,7 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&
 const IN_BROWSER = typeof window !== 'undefined';
 /** 게임 버전. 올릴 때마다 sw.js 의 VERSION(cheonha-vNN)과 같은 숫자로 함께 올린다.
  *  온라인 방은 방장과 버전이 같아야 들어갈 수 있다 (규칙·통신이 바뀌었을 수 있으므로) */
-const APP_VERSION = 'v99';
+const APP_VERSION = 'v100';
 
 let G = null;
 let uid = 0;
@@ -674,10 +674,8 @@ function pickOpenLocal({ id, tid, verb, items }) {
   const el = document.createElement('div');
   el.id = 'pick';
   if (!PICK.mine) el.className = 'watch'; // 구경하는 사람은 막지 않는다: 버린 카드·장수 정보·메뉴를 그대로 볼 수 있게
-  // 누가 누구의 카드를 노리는지: 두 사람 초상을 크게 마주 세운다
-  const side = (q, cls) => `<div class="pk-side ${cls} ${FACTION_CLASS[q.hero.faction]}"><div class="pk-por">${portraitHTML(q.hero, q)}</div><b>${esc(dispName(q))}</b></div>`;
-  el.innerHTML = `<div class="pk-duo">${side(p, 'from')}<div class="pk-verb"><span class="pk-arrow">▶</span>${esc(verb)}</div>${side(t, 'to')}</div>
-    <div class="pk-sub">${sub}</div><div class="pk-row${PICK.mine ? ' mine' : ''}">${cards}</div>`;
+  // 누가 누구 것을 노리는지는 탁자 위 화살표(커진 두 자리)로 보여 준다
+  el.innerHTML = `<div class="pk-sub">${sub}</div><div class="pk-row${PICK.mine ? ' mine' : ''}">${cards}</div>`;
   document.body.appendChild(el);
   sfx('card');
   requestAnimationFrame(() => el.classList.add('show'));

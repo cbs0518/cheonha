@@ -910,14 +910,15 @@ body.has-field::before { opacity: 1; }
 #pick {
   position: fixed; inset: 0; z-index: 60;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
-  background: radial-gradient(ellipse at 50% 50%, rgba(20, 10, 6, .55), rgba(10, 5, 3, .88));
+  /* 탁자의 화살표·커진 두 자리가 비쳐 보이도록 옅게 */
+  background: radial-gradient(ellipse at 50% 50%, rgba(20, 10, 6, .2), rgba(10, 5, 3, .5));
   opacity: 0; transition: opacity .25s;
   pointer-events: none;
 }
 #pick.show { opacity: 1; pointer-events: auto; }
 .pk-title { font-size: 16px; color: #f6e2b8; text-shadow: 0 2px 4px #000; }
 .pk-title b { color: #fff; }
-.pk-sub { min-height: 18px; font-size: 13px; color: #ffb27a; font-weight: 700; }
+.pk-sub { min-height: 18px; font-size: 13px; color: #ffb27a; font-weight: 700; text-shadow: 0 1px 3px #000, 0 0 6px #000; }
 .pk-row {
   display: flex; flex-wrap: wrap; justify-content: center; gap: 8px;
   max-width: min(94vw, 620px); padding: 10px;
@@ -1305,7 +1306,7 @@ body:has(#artView.show) #info { opacity: 0; pointer-events: none; }
 #opponents.tighter .gcard .gh { font-size: 8px; }
 
 /* 남이 고르는 중일 때: 보여 주기만 하고 클릭은 아래로 통과, 메뉴·대화창·정보 창보다 아래 */
-#pick.watch { z-index: 20; background: radial-gradient(ellipse at 50% 50%, rgba(20, 10, 6, .35), rgba(10, 5, 3, .55)); }
+#pick.watch { z-index: 20; background: radial-gradient(ellipse at 50% 50%, rgba(20, 10, 6, .1), rgba(10, 5, 3, .35)); }
 #pick.watch.show, #pick.watch .pk { pointer-events: none; }
 
 /* ───── 가로 화면 (휴대폰을 눕혔을 때): 왼쪽은 탁자, 오른쪽은 기록·손패·턴 종료 ───── */
@@ -1379,21 +1380,13 @@ h2 .ver { font-size: 12px; font-weight: 400; margin-left: 4px; }
 /* 대화 줄의 말한 사람: 그 사람의 이름 색 */
 .lk.who.nc { font-weight: 800; font-style: normal; text-shadow: 0 1px 2px rgba(0, 0, 0, .8); }
 
-/* 카드 고르기 머리: 가져가는 사람 ▶ 당하는 사람 */
-.pk-duo { display: flex; align-items: center; gap: 14px; }
-.pk-side { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 14px; color: #fff; text-shadow: 0 2px 4px #000; }
-.pk-por { width: 64px; height: 64px; border-radius: 50%; overflow: hidden; border: 3px solid var(--gold); box-shadow: 0 0 14px rgba(224, 180, 92, .7); }
-.pk-por img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.pk-side.to .pk-por { border-color: #ff5a3c; box-shadow: 0 0 16px rgba(255, 90, 60, .8); }
-.pk-verb { display: flex; flex-direction: column; align-items: center; font-size: 15px; font-weight: 900; color: #ffb27a; text-shadow: 0 2px 4px #000; }
-.pk-arrow { font-size: 26px; color: #ff7a4a; line-height: 1; animation: nudge .5s ease-in-out infinite alternate; }
 /* 탁자 위: 가져가는 사람 금빛, 당하는 사람 붉은 테두리 */
 .seat.pk-from { box-shadow: 0 0 0 3px var(--gold), 0 0 18px rgba(224, 180, 92, .8); }
 .seat.pk-to { box-shadow: 0 0 0 3px #ff5a3c, 0 0 20px rgba(255, 90, 60, .85); }
 
 /* 탈취·교란: 쓰는 사람·당하는 사람 자리를 키우고 화살표로 잇는다 */
 .seat.pk-from, .seat.pk-to { scale: 1.2; z-index: 6; }
-#pairArrow { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 18; pointer-events: none; overflow: visible; }
+#pairArrow { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 61; /* 카드 고르기 화면 위로 */ pointer-events: none; overflow: visible; }
 #pairArrow[hidden] { display: none; }
 #pairPath {
   fill: none; stroke: #ff6a3a; stroke-width: 9; stroke-linecap: round; stroke-dasharray: 18 8;

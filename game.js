@@ -14,7 +14,7 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&
 const IN_BROWSER = typeof window !== 'undefined';
 /** 게임 버전. 올릴 때마다 sw.js 의 VERSION(cheonha-vNN)과 같은 숫자로 함께 올린다.
  *  온라인 방은 방장과 버전이 같아야 들어갈 수 있다 (규칙·통신이 바뀌었을 수 있으므로) */
-const APP_VERSION = 'v114';
+const APP_VERSION = 'v115';
 
 let G = null;
 let uid = 0;
@@ -3781,6 +3781,7 @@ function isStandalone() {
 }
 
 function installGate(roomCode) {
+  return false; // 설치 안내는 끄고 휴대폰도 브라우저에서 바로 한다
   if (!IN_BROWSER || isStandalone()) return false;
   if (!matchMedia('(pointer: coarse)').matches) return false; // PC
   if (sessionStorage.getItem('cheonha-browser-ok')) return false; // '브라우저에서 계속'을 고른 경우

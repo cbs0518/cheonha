@@ -25,6 +25,11 @@
 
 - `sounds/` 효과음 36개: 앞뒤 무음을 자르고 크기를 맞췄습니다.
 
+## 배경 음악 — Silverman Sound Studios (CC BY 4.0)
+
+`sounds/bgm.mp3`: "Imperial China Cinematic" — 출처 표시: silvermansound.com (https://www.silvermansound.com)
+라이선스: Creative Commons Attribution 4.0 (https://creativecommons.org/licenses/by/4.0/). 음량만 맞췄습니다.
+
 ## 예전 카드 그림 — 명대 판화 (퍼블릭 도메인, 지금은 쓰지 않음)
 
 `cardart/` 는 처음에 쓰던 카드 그림으로, Wikimedia Commons의 퍼블릭 도메인 판화

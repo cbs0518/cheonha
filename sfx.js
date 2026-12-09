@@ -80,9 +80,21 @@
     }
   }
 
-  // ── 배경 음악: 53초짜리 곡을 이음매 없이 반복. 효과음과 따로 켜고 끈다 ──
+  // ── 배경 음악: 한 곡을 반복. 효과음과 따로 켜고 끈다 ──
   // 곡마다 음량은 만들 때 맞춰 두었다(RMS 약 -20dBFS). 효과음 밑에 깔리도록 낮게
   const MUSIC_VOL = 0.3;
+  // 대기 화면에서는 조금 크게, 게임 중에는 잔잔하게 (곡 위에 한 단계 더 거는 음량)
+  const LEVELS = { lobby: 1.25, game: 0.5 };
+  let musicLevel = 'lobby';
+  let levelGain = null;
+  function levelNode() {
+    if (!levelGain) {
+      levelGain = ac.createGain();
+      levelGain.gain.value = LEVELS[musicLevel];
+      levelGain.connect(ac.destination);
+    }
+    return levelGain;
+  }
   let musicWant = false;
   let musicTrack = 'bgm';          // 시작 화면은 bgm, 전장마다 bgm_<전장>
   const musicBufs = {};
@@ -118,7 +130,7 @@
       g.linearRampToValueAtTime(MUSIC_VOL, now + FADE_IN);                 // 천천히 들어오고
       g.setValueAtTime(MUSIC_VOL, now + Math.max(FADE_IN, dur - FADE_OUT));
       g.linearRampToValueAtTime(0, now + dur);                              // 끝에서 천천히 빠진다
-      musicGain.connect(ac.destination);
+      musicGain.connect(levelNode());
       const src = ac.createBufferSource();
       src.buffer = musicBuf;
       src.track = name;
@@ -307,6 +319,17 @@
     },
     setEnabled(v) { enabled = !!v; if (v) unlock(); else musicSync(); },
     setMusic(v) { musicWant = !!v; if (ac) musicSync(); },
+    /** 'lobby'(대기 화면) | 'game'(게임 중): 2초에 걸쳐 음량을 바꾼다 */
+    setMusicLevel(k) {
+      if (!LEVELS[k] || k === musicLevel) return;
+      musicLevel = k;
+      if (ac && levelGain) {
+        const g = levelGain.gain;
+        g.cancelScheduledValues(ac.currentTime);
+        g.setValueAtTime(g.value, ac.currentTime);
+        g.linearRampToValueAtTime(LEVELS[k], ac.currentTime + 2);
+      }
+    },
     setTrack(name) {
       const next = name || 'bgm';
       if (next !== musicTrack && restTimer) { clearTimeout(restTimer); restTimer = 0; } // 쉬는 중이면 바로 새 곡

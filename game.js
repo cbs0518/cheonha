@@ -14,7 +14,7 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&
 const IN_BROWSER = typeof window !== 'undefined';
 /** 게임 버전. 올릴 때마다 sw.js 의 VERSION(cheonha-vNN)과 같은 숫자로 함께 올린다.
  *  온라인 방은 방장과 버전이 같아야 들어갈 수 있다 (규칙·통신이 바뀌었을 수 있으므로) */
-const APP_VERSION = 'v94';
+const APP_VERSION = 'v95';
 
 let G = null;
 let uid = 0;
@@ -1729,7 +1729,7 @@ function seatHTML(p, me, targets, angle, spot) {
       ${weaponBadge(p)}
       <span class="tok-cnt" title="손패"><i class="mback"></i>${p.hand.length}</span>
     </div>
-    <span class="seat-nick${mine ? ' mine' : ''}">${esc(p.nick || (mine ? myNick() : 'AI'))}</span>
+    <span class="seat-nick${mine ? ' mine' : ''}"${nickStyle(nickColor(p, mine))}>${esc(p.nick || (mine ? myNick() : 'AI'))}</span>
     <div class="nm"><b>${p.hero.name}</b>${roleBadge(p, show || mine)}</div>
     <div class="hp">${hearts(p)}</div>
     ${gearIcons(p) ? `<div class="gear${Math.cos(rad) > 0.35 ? ' left' : ''}">${gearIcons(p)}</div>` : ''}
@@ -2017,9 +2017,8 @@ function renderHint() {
   else if (!G.ui.awaiting) hint = cur && cur !== me ? `${cur.hero.name}이(가) 행동 중…` : '';
   else if (G.ui.selected) {
     const d = CARDS[G.ui.selected.k];
-    const t = targetsFor(me, G.ui.selected);
-    hint = `<b>${d.name}</b> ${d.desc}<br>${t ? '→ 빛나는 대상을 탭하세요 (카드를 다시 탭하면 취소)' : '→ 한 번 더 탭하거나 위로 끌어 올리면 사용'}`;
-  } else hint = '카드를 위로 끌어 올리거나 탭해서 쓰세요';
+    hint = `<b>${d.name}</b> ${d.desc}`;
+  } else hint = '';
   $('#hint').innerHTML = hint;
 }
 
@@ -2390,6 +2389,22 @@ function showRules(back) {
 
 let chosenCount = 5;
 const NICK_MAX = 8;
+/** 이름 글씨 색 (테두리는 남 빨강·나 초록 그대로). 흰색은 AI 몫이라 뺀다 */
+const NICK_COLORS = ['#ffe14d', '#8fd8ff', '#ffb0d6', '#cdb4ff', '#c9f27a', '#ffbe73', '#8ff0e0', '#ffcfb0'];
+function myColor() {
+  if (!NICK_COLORS.includes(settings.ncolor)) { settings.ncolor = NICK_COLORS[rand(NICK_COLORS.length)]; saveSettings(); }
+  return settings.ncolor;
+}
+const okColor = (c) => (NICK_COLORS.includes(c) ? c : '');
+/** 방에서 겹치지 않게: 원하는 색을 이미 누가 쓰면 남은 색 중 하나 */
+function freeColor(want, seats) {
+  const used = new Set(seats.map((x) => x.color));
+  if (okColor(want) && !used.has(want)) return want;
+  const free = NICK_COLORS.filter((c) => !used.has(c));
+  return free.length ? free[rand(free.length)] : (okColor(want) || NICK_COLORS[0]);
+}
+const nickColor = (p, mine) => okColor(p.color) || (mine && p.ctrl !== 'ai' && p.ctrl !== 'remote' ? myColor() : '');
+const nickStyle = (c) => (c ? ` style="color:${c}"` : '');
 function myNick() {
   if (!settings.nick) { settings.nick = `장수${10 + rand(90)}`; saveSettings(); }
   return settings.nick;
@@ -2427,7 +2442,8 @@ function showStart() {
       ${speedSeg()}
       <button class="primary big" data-act="start">출전</button>
       <div class="label">친구와 함께</div>
-      <label class="nickrow"><span>이름</span><input id="nickInput" maxlength="${NICK_MAX}" value="${esc(myNick())}" autocomplete="off" enterkeyhint="done"></label>
+      <label class="nickrow"><span>이름</span><input id="nickInput" maxlength="${NICK_MAX}" value="${esc(myNick())}" autocomplete="off" enterkeyhint="done" style="color:${myColor()}"></label>
+      <div class="colorrow"><span>색</span>${NICK_COLORS.map((c) => `<button data-ncolor="${c}" class="${c === myColor() ? 'on' : ''}" style="background:${c}" aria-label="이름 색"></button>`).join('')}</div>
       <div class="btns">
         <button data-act="host">방 만들기</button>
         <button data-act="join">방 참가</button>
@@ -2438,6 +2454,8 @@ function showStart() {
   setModalHandler((e) => {
     const n = e.target.closest('[data-n]');
     if (n) { chosenCount = +n.dataset.n; sfx('select'); readNick(); showStart(); return; }
+    const nc = e.target.closest('[data-ncolor]');
+    if (nc) { settings.ncolor = nc.dataset.ncolor; saveSettings(); sfx('select'); readNick(); showStart(); return; }
     const sp = e.target.closest('[data-spd]');
     if (sp) { settings.speed = sp.dataset.spd; saveSettings(); applySpeed(); sfx('select'); readNick(); showStart(); return; }
     if (e.target.closest('[data-act="rules"]')) { readNick(); showRules(showStart); return; }
@@ -2691,7 +2709,7 @@ function showJoin(code, err) {
     netAttempt = 'join';
     lastCode = c;
     showWaiting(`방 ${c}에 들어가는 중…`, '취소');
-    globalThis.NET.join(c, { nick: myNick(), cid: myCid(), ver: APP_VERSION });
+    globalThis.NET.join(c, { nick: myNick(), cid: myCid(), ver: APP_VERSION, color: myColor() });
   };
   setModalHandler((e) => {
     if (e.target.closest('[data-act="go"]')) go();
@@ -2704,7 +2722,7 @@ function showJoin(code, err) {
 function lobbyView(forId) {
   return {
     t: 'lobby', code: ROOM.code, phase: ROOM.phase, you: forId,
-    seats: ROOM.seats.map((s) => ({ id: s.id, kind: s.kind, nick: s.nick, ready: s.ready })),
+    seats: ROOM.seats.map((s) => ({ id: s.id, kind: s.kind, nick: s.nick, ready: s.ready, color: s.color || '' })),
   };
 }
 function broadcastLobby() {
@@ -2732,7 +2750,7 @@ function hostOnJoin(peer, meta) {
     p.peer = peer;
     p.ctrl = 'remote';
     ROOM.seats = ROOM.seats.filter((s) => !(s.kind === 'guest' && s.cid === cid));
-    ROOM.seats.push({ id: peer, kind: 'guest', nick: p.nick, ready: true, cid });
+    ROOM.seats.push({ id: peer, kind: 'guest', nick: p.nick, ready: true, cid, color: p.color });
     log(`${nm(p)} (${p.nick}) 다시 연결됨`, 'sys');
     N.send(peer, lobbyView(peer));
     render();
@@ -2742,7 +2760,7 @@ function hostOnJoin(peer, meta) {
   // 같은 기기가 다시 들어오면 예전 자리를 치운다
   const old = cid && ROOM.seats.find((s) => s.kind === 'guest' && s.cid === cid);
   if (old) { ROOM.seats.splice(ROOM.seats.indexOf(old), 1); N.drop(old.id); }
-  ROOM.seats.push({ id: peer, kind: 'guest', nick, ready: false, cid });
+  ROOM.seats.push({ id: peer, kind: 'guest', nick, ready: false, cid, color: freeColor(meta.color, ROOM.seats) });
   sfx('open');
   broadcastLobby();
 }
@@ -2822,7 +2840,7 @@ async function startOnline() {
   const roles = shuffle(ROLE_SETS[seats.length].slice());
   const pool = shuffle(HEROES.slice());
   const specs = seats.map((st, i) => ({
-    id: i, role: roles[i], nick: st.nick, cid: st.cid || '',
+    id: i, role: roles[i], nick: st.nick, cid: st.cid || '', color: st.color || '',
     ctrl: st.kind === 'host' ? 'local' : st.kind === 'guest' ? 'remote' : 'ai',
     peer: st.kind === 'guest' ? st.id : null,
   }));
@@ -2848,7 +2866,7 @@ async function startOnline() {
   ROOM.phase = 'game';
   broadcastLobby();
   beginGame(specs.map((s) => makePlayer(s.id, s.role, s.hero, {
-    isHuman: s.ctrl === 'local', ctrl: s.ctrl, peer: s.peer, cid: s.cid, nick: s.nick,
+    isHuman: s.ctrl === 'local', ctrl: s.ctrl, peer: s.peer, cid: s.cid, nick: s.nick, color: s.color,
   })));
 }
 
@@ -2920,7 +2938,7 @@ function applySnapshot(s) {
     applyField(s.field);
   }
   const players = s.players.map((x) => ({
-    id: x.id, hero: HEROES.find((h) => h.id === x.hero), nick: x.nick, ctrl: x.ai ? 'ai' : 'remote',
+    id: x.id, hero: HEROES.find((h) => h.id === x.hero), nick: x.nick, color: okColor(x.color), ctrl: x.ai ? 'ai' : 'remote',
     isHuman: x.id === s.me, role: x.role, hp: x.hp, maxHp: x.maxHp, alive: x.alive, revealed: x.revealed,
     hand: x.hand || new Array(x.n).fill(null), equip: x.equip, slashUsed: x.slashUsed, extraSlash: x.extraSlash, rage: 0,
   }));
@@ -2985,7 +3003,7 @@ function showReconnect() {
       if (e.target.closest('[data-act="re"]')) {
         netAttempt = 'rejoin';
         showWaiting(`방 ${code}에 다시 들어가는 중…`, '취소');
-        globalThis.NET.join(code, { nick: myNick(), cid: myCid() });
+        globalThis.NET.join(code, { nick: myNick(), cid: myCid(), ver: APP_VERSION, color: myColor() });
       }
       if (e.target.closest('[data-act="out"]')) leaveRoom();
     });
@@ -3015,7 +3033,7 @@ function showLobby() {
     const kick = host && s.kind !== 'host' ? `<button class="kick" data-kick="${esc(s.id)}">${s.kind === 'ai' ? '빼기' : '강퇴'}</button>` : '';
     return `<li class="${mine ? 'mine' : ''}${s.kind === 'ai' ? ' ai' : ''}">
       <span class="seal">${s.kind === 'host' ? '主' : s.kind === 'ai' ? '機' : '客'}</span>
-      <b>${esc(s.nick)}</b>${mine ? '<small>(나)</small>' : ''}${tag}${kick}</li>`;
+      <b${nickStyle(okColor(s.color))}>${esc(s.nick)}</b>${mine ? '<small>(나)</small>' : ''}${tag}${kick}</li>`;
   }).join('') + Array.from({ length: MAX_SEATS - n }, () => '<li class="empty"><span class="seal">空</span>빈 자리</li>').join('');
 
   let foot;
@@ -3096,7 +3114,7 @@ function snapshot(vid) {
   return {
     gid: G.gid, field: G.field, me: vid, round: G.round, cur: G.current ? G.current.id : null, over: G.over, spd: speedMul(), deck: G.deck.length, disc: G.discard.length, dtop: G.discard.length ? G.discard[G.discard.length - 1].k : null, dlist: G.discard.map((c) => c.k), fx: G.fx,
     players: G.players.map((p) => ({
-      id: p.id, hero: p.hero.id, nick: p.nick || '', ai: p.ctrl === 'ai',
+      id: p.id, hero: p.hero.id, nick: p.nick || '', color: p.color || '', ai: p.ctrl === 'ai',
       role: p.role === 'lord' || p.revealed || G.over || p.id === vid ? p.role : null,
       hp: p.hp, maxHp: p.maxHp, alive: p.alive, revealed: p.revealed,
       n: p.hand.length, hand: p.id === vid ? p.hand : null,
@@ -3111,7 +3129,7 @@ function bindNet() {
   if (!N) return;
   N.on('hostReady', (code) => {
     netAttempt = null;
-    ROOM = { code, seats: [{ id: 'host', kind: 'host', nick: myNick(), ready: true, cid: myCid() }], phase: 'lobby', banned: new Set() };
+    ROOM = { code, seats: [{ id: 'host', kind: 'host', nick: myNick(), ready: true, cid: myCid(), color: myColor() }], phase: 'lobby', banned: new Set() };
     sfx('open');
     showLobby();
   });
@@ -3310,7 +3328,7 @@ function showHeroInfo(p) {
   infoOpen(`<div class="if-hero ${FACTION_CLASS[h.faction]}">
     <div class="if-por" data-art="${h.id}" title="눌러서 그림 크게 보기">${portraitHTML(h, p)}<span class="if-zoom">⤢</span></div>
     <div class="if-txt">
-      <div class="if-nick">${esc(p.nick || (mine ? myNick() : 'AI'))}</div>
+      <div class="if-nick"${nickStyle(nickColor(p, mine))}>${esc(p.nick || (mine ? myNick() : 'AI'))}</div>
       <h3>${h.name} <small>${h.faction}</small> ${roleBadge(p, show)}</h3>
       <div class="hp">${hearts(p)}</div>
       <div class="if-stat">체력 ${Math.max(0, p.hp)}/${p.maxHp} · 손패 ${p.hand.length}장 · 사거리 ${range(p)}${d !== null ? ` · 나와의 거리 ${d}` : ''}${p.alive ? '' : ' · 쓰러짐'}</div>

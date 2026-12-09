@@ -1366,3 +1366,13 @@ body:has(#artView.show) #info { opacity: 0; pointer-events: none; }
 }
 .ver { margin: 6px 0 0; text-align: center; font-size: 11px; color: var(--muted); opacity: .7; letter-spacing: .5px; }
 h2 .ver { font-size: 12px; font-weight: 400; margin-left: 4px; }
+
+/* 이름 색 고르기 */
+.colorrow { display: flex; align-items: center; gap: 7px; margin: -2px 0 10px; }
+.colorrow span { color: var(--muted); font-size: 13px; flex: none; margin-right: 4px; }
+.colorrow button {
+  width: 24px; height: 24px; min-height: 0; padding: 0; border-radius: 50%; flex: none;
+  border: 2px solid rgba(0, 0, 0, .45); box-shadow: 0 0 0 1px rgba(255, 255, 255, .12);
+}
+.colorrow button.on { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--gold); }
+#nickInput { font-weight: 800; }

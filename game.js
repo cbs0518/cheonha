@@ -14,7 +14,7 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&
 const IN_BROWSER = typeof window !== 'undefined';
 /** 게임 버전. 올릴 때마다 sw.js 의 VERSION(cheonha-vNN)과 같은 숫자로 함께 올린다.
  *  온라인 방은 방장과 버전이 같아야 들어갈 수 있다 (규칙·통신이 바뀌었을 수 있으므로) */
-const APP_VERSION = 'v109';
+const APP_VERSION = 'v110';
 
 let G = null;
 let uid = 0;
@@ -2711,7 +2711,6 @@ function showStart() {
     <div class="title-screen">
       <div class="logo">天下爭覇</div>
       <h1>천하쟁패</h1>
-      <p class="sub">정체를 숨긴 장수들의 카드 대결</p>
       <div class="label">혼자 하기 (나 + AI)</div>
       <div class="seg">${[4, 5, 6, 7].map((n) => `<button data-n="${n}" class="${n === chosenCount ? 'on' : ''}">${n}명</button>`).join('')}</div>
       <div class="label sm">연출 속도</div>

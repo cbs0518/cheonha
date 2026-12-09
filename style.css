@@ -1390,3 +1390,6 @@ h2 .ver { font-size: 12px; font-weight: 400; margin-left: 4px; }
 
 /* 탈취·교란: 쓰는 사람·당하는 사람 자리를 키우고 화살표로 잇는다 */
 .seat.pk-from, .seat.pk-to { scale: 1.2; z-index: 6; }
+/* 유언 설명 */
+.hs.last, .if-skill.last { color: #e9b0a0; }
+.hs.last i, .if-skill.last b { color: #ff9a7a; }

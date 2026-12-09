@@ -14,7 +14,7 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&
 const IN_BROWSER = typeof window !== 'undefined';
 /** 게임 버전. 올릴 때마다 sw.js 의 VERSION(cheonha-vNN)과 같은 숫자로 함께 올린다.
  *  온라인 방은 방장과 버전이 같아야 들어갈 수 있다 (규칙·통신이 바뀌었을 수 있으므로) */
-const APP_VERSION = 'v103';
+const APP_VERSION = 'v104';
 
 let G = null;
 let uid = 0;
@@ -97,21 +97,21 @@ const DECK_LIST = {
 };
 
 const HEROES = [
-  { id: 'liubei',     name: '유비',   glyph: '備', faction: '촉', hp: 4, skill: '덕망', desc: '내 턴이 끝날 때 손패가 체력보다 적으면 카드 1장을 뽑습니다.' },
-  { id: 'guanyu',     name: '관우',   glyph: '羽', faction: '촉', hp: 4, skill: '의기', desc: '일기토에서 상대는 매번 베기를 2장씩 내야 합니다.' },
-  { id: 'zhangfei',   name: '장비',   glyph: '飛', faction: '촉', hp: 4, skill: '격노', desc: '피해를 받을 때마다 다음 내 턴에 베기를 1번 더 쓸 수 있습니다.' },
-  { id: 'zhaoyun',    name: '조운',   glyph: '雲', faction: '촉', hp: 4, skill: '철벽', desc: '막기를 낼 때마다 카드 1장을 뽑습니다.' },
-  { id: 'zhuge',      name: '제갈량', glyph: '亮', faction: '촉', hp: 3, skill: '팔진', desc: '화공과 기습의 피해를 받지 않습니다.' },
-  { id: 'huangzhong', name: '황충',   glyph: '忠', faction: '촉', hp: 4, skill: '명궁', desc: '사거리가 항상 1 더 깁니다.' },
-  { id: 'caocao',     name: '조조',   glyph: '操', faction: '위', hp: 4, skill: '패도', desc: '베기로 피해를 주면 대상의 카드 1장을 무작위로 빼앗습니다.' },
-  { id: 'simayi',     name: '사마의', glyph: '懿', faction: '위', hp: 3, skill: '간파', desc: '탈취와 교란의 대상이 되지 않습니다.' },
-  { id: 'zhangliao',  name: '장료',   glyph: '遼', faction: '위', hp: 4, skill: '선봉', desc: '턴 시작 시 카드를 1장 더 뽑습니다(총 3장).' },
-  { id: 'sunquan',    name: '손권',   glyph: '權', faction: '오', hp: 4, skill: '수성', desc: '손패 한도가 2 늘어납니다.' },
-  { id: 'zhouyu',     name: '주유',   glyph: '瑜', faction: '오', hp: 3, skill: '화계', desc: '내가 쓴 화공의 피해가 2가 됩니다.' },
-  { id: 'luxun',      name: '육손',   glyph: '遜', faction: '오', hp: 3, skill: '지략', desc: '계략 카드를 쓸 때마다 카드 1장을 뽑습니다.' },
-  { id: 'lubu',       name: '여포',   glyph: '布', faction: '군', hp: 5, skill: '광전', desc: '체력 5. 대신 막기를 쓸 수 없습니다.' },
-  { id: 'diaochan',   name: '초선',   glyph: '蟬', faction: '군', hp: 3, skill: '경국', desc: '나를 노린 베기는 30% 확률로 빗나갑니다.' },
-  { id: 'huatuo',     name: '화타',   glyph: '佗', faction: '군', hp: 3, skill: '의술', desc: '약초를 쓰면 체력을 2 회복합니다.' },
+  { id: 'liubei',     name: '유비',   glyph: '備', faction: '촉', hp: 4, skill: '덕망', desc: '내 턴이 끝날 때 손패가 체력보다 적으면 카드 1장을 뽑습니다.', last: '인덕', lastDesc: '손패를 모두 다음 사람에게 넘깁니다.' },
+  { id: 'guanyu',     name: '관우',   glyph: '羽', faction: '촉', hp: 4, skill: '의기', desc: '일기토에서 상대는 매번 베기를 2장씩 내야 합니다.', last: '청룡', lastDesc: '나를 쓰러뜨린 사람의 무기를 부숩니다.' },
+  { id: 'zhangfei',   name: '장비',   glyph: '飛', faction: '촉', hp: 4, skill: '격노', desc: '피해를 받을 때마다 다음 내 턴에 베기를 1번 더 쓸 수 있습니다.', last: '노호', lastDesc: '나를 쓰러뜨린 사람에게 피해 1.' },
+  { id: 'zhaoyun',    name: '조운',   glyph: '雲', faction: '촉', hp: 4, skill: '철벽', desc: '막기를 낼 때마다 카드 1장을 뽑습니다.', last: '충절', lastDesc: '군주의 체력을 1 회복합니다.' },
+  { id: 'zhuge',      name: '제갈량', glyph: '亮', faction: '촉', hp: 3, skill: '팔진', desc: '화공과 기습의 피해를 받지 않습니다.', last: '칠성', lastDesc: '나를 쓰러뜨린 사람의 손패 2장을 무작위로 버리게 합니다.' },
+  { id: 'huangzhong', name: '황충',   glyph: '忠', faction: '촉', hp: 4, skill: '명궁', desc: '사거리가 항상 1 더 깁니다.', last: '노익장', lastDesc: '다음 사람이 카드 2장을 뽑습니다.' },
+  { id: 'caocao',     name: '조조',   glyph: '操', faction: '위', hp: 4, skill: '패도', desc: '베기로 피해를 주면 대상의 카드 1장을 무작위로 빼앗습니다.', last: '간웅', lastDesc: '나를 뺀 모두가 손패 1장을 무작위로 버립니다.' },
+  { id: 'simayi',     name: '사마의', glyph: '懿', faction: '위', hp: 3, skill: '간파', desc: '탈취와 교란의 대상이 되지 않습니다.', last: '폭로', lastDesc: '나를 쓰러뜨린 사람의 정체를 모두에게 공개합니다.' },
+  { id: 'zhangliao',  name: '장료',   glyph: '遼', faction: '위', hp: 4, skill: '선봉', desc: '턴 시작 시 카드를 1장 더 뽑습니다(총 3장).', last: '위진', lastDesc: '나를 쓰러뜨린 사람의 손패에서 베기를 모두 버리게 합니다.' },
+  { id: 'sunquan',    name: '손권',   glyph: '權', faction: '오', hp: 4, skill: '수성', desc: '손패 한도가 2 늘어납니다.', last: '강동', lastDesc: '오나라 장수가 모두 체력 1 회복합니다. 없으면 다음 사람이 2장 뽑습니다.' },
+  { id: 'zhouyu',     name: '주유',   glyph: '瑜', faction: '오', hp: 3, skill: '화계', desc: '내가 쓴 화공의 피해가 2가 됩니다.', last: '적벽', lastDesc: '살아 있는 무작위 두 명에게 피해 1.' },
+  { id: 'luxun',      name: '육손',   glyph: '遜', faction: '오', hp: 3, skill: '지략', desc: '계략 카드를 쓸 때마다 카드 1장을 뽑습니다.', last: '화소', lastDesc: '나를 쓰러뜨린 사람이 내 손패 수만큼(최대 3장) 손패를 버립니다.' },
+  { id: 'lubu',       name: '여포',   glyph: '布', faction: '군', hp: 5, skill: '광전', desc: '체력 5. 대신 막기를 쓸 수 없습니다.', last: '적토', lastDesc: '내 장비를 모두 나를 쓰러뜨린 사람의 손패로 넘깁니다.' },
+  { id: 'diaochan',   name: '초선',   glyph: '蟬', faction: '군', hp: 3, skill: '경국', desc: '나를 노린 베기는 30% 확률로 빗나갑니다.', last: '연환', lastDesc: '나를 쓰러뜨린 사람이 다음 사람과 일기토를 벌입니다.' },
+  { id: 'huatuo',     name: '화타',   glyph: '佗', faction: '군', hp: 3, skill: '의술', desc: '약초를 쓰면 체력을 2 회복합니다.', last: '청낭', lastDesc: '살아 있는 모두가 체력 1 회복합니다.' },
 ];
 
 const ROLES = {
@@ -366,6 +366,7 @@ const EVENTS = {
     fx('dealTo', p.isHuman ? $('#hand') : seatBase(p), n);
     fx('drawCards', seatBase(p), n);
   },
+  banner({ text, sub }) { sfx('turn'); fx('turn', text, sub); },
   spot({ id, k, tid, label }) { spotOpenLocal(G.players[id], k, tid == null ? null : G.players[tid], label); },
   spotClose() { spotCloseLocal(); },
   /** 버린 카드: 가운데 버린 더미로 날아가 쌓인다 (남이 버린 카드도 앞면이 보인다) */
@@ -522,7 +523,10 @@ function range(p) {
   return r;
 }
 const inRange = (a, b) => dist(a, b) <= range(a);
-const slashLimit = (p) => (p.equip.weapon && p.equip.weapon.k === 'crossbow' ? 99 : 1 + p.extraSlash);
+/** 결전: 이 라운드부터 모두 베기 +1 (판이 늘어지지 않게) */
+const SHOWDOWN_ROUND = 6;
+const inShowdown = () => !!G && G.round >= SHOWDOWN_ROUND;
+const slashLimit = (p) => (p.equip.weapon && p.equip.weapon.k === 'crossbow' ? 99 : 1 + p.extraSlash + (inShowdown() ? 1 : 0));
 const handLimit = (p) => Math.max(0, p.hp) + (p.hero.id === 'sunquan' ? 2 : 0);
 
 function othersInOrder(p) {
@@ -937,6 +941,11 @@ async function gameLoop(token) {
         if (p.role === 'lord') {
           G.round++;
           if (G.round > 60) throw new GameOver('draw');
+          if (G.round === SHOWDOWN_ROUND) {
+            log(`── ${SHOWDOWN_ROUND}라운드: 결전! 이제부터 모두 베기를 1번 더 쓸 수 있습니다 ──`, 'sys');
+            emit('banner', { text: '결전!', sub: '모두 베기 +1' });
+            await sleep(1300);
+          }
         }
         await takeTurn(p, token);
       }
@@ -1309,27 +1318,185 @@ async function damage(t, n, src) {
   if (t.hp <= 0) await kill(t, src);
 }
 
+/* ───────── 유언: 장수가 쓰러질 때 한 번 ───────── */
+
+const nextAliveAfter = (p) => othersInOrder(p).find((q) => q.alive) || null;
+async function dropRandomHand(q, n) {
+  const out = [];
+  for (let i = 0; i < n && q.hand.length; i++) out.push(q.hand.splice(rand(q.hand.length), 1)[0]);
+  if (!out.length) return out;
+  G.discard.push(...out);
+  render();
+  await burnFx(q, out);
+  return out;
+}
+const LAST_WORDS = {
+  async liubei(t) {
+    const q = nextAliveAfter(t);
+    if (!q || !t.hand.length) return false;
+    const n = t.hand.length;
+    q.hand.push(...t.hand);
+    t.hand = [];
+    log(`${nm(q)}: 손패 ${n}장을 물려받음`);
+    render();
+    emit('drawn', { id: q.id, n });
+    return true;
+  },
+  async guanyu(t, src) {
+    if (!src || !src.alive || !src.equip.weapon) return false;
+    const w = src.equip.weapon;
+    src.equip.weapon = null;
+    G.discard.push(w);
+    log(`${nm(src)}의 ${CARDS[w.k].name}이(가) 부서짐`);
+    render();
+    await shatterFx(src, { c: w, from: 'weapon' });
+    return true;
+  },
+  async zhangfei(t, src) {
+    if (!src || !src.alive) return false;
+    fxE('slash', P(src));
+    await damage(src, 1, t);
+    return true;
+  },
+  async zhaoyun() {
+    const lord = lordOf();
+    if (!lord.alive || lord.hp >= lord.maxHp) return false;
+    heal(lord, 1);
+    return true;
+  },
+  async zhuge(t, src) {
+    if (!src || !src.alive || !src.hand.length) return false;
+    const out = await dropRandomHand(src, 2);
+    log(`${nm(src)}: 손패 ${out.length}장을 버림`);
+    return true;
+  },
+  async huangzhong(t) {
+    const q = nextAliveAfter(t);
+    if (!q) return false;
+    draw(q, 2);
+    log(`${nm(q)}: 카드 2장을 뽑음`);
+    render();
+    emit('drawn', { id: q.id, n: 2 });
+    return true;
+  },
+  async caocao(t) {
+    let any = false;
+    for (const q of othersInOrder(t)) {
+      if (!q.alive || !q.hand.length) continue;
+      await dropRandomHand(q, 1);
+      any = true;
+    }
+    if (any) log('모두 손패 1장씩 버림');
+    return any;
+  },
+  async simayi(t, src) {
+    if (!src || !src.alive || src.revealed || src.role === 'lord') return false;
+    src.revealed = true;
+    log(`${nm(src)}의 정체가 드러남 — ${ROLES[src.role].name}`, 'death');
+    render();
+    fxE('tag', P(src), `정체: ${ROLES[src.role].name}`, 'gold');
+    return true;
+  },
+  async zhangliao(t, src) {
+    if (!src || !src.alive) return false;
+    const out = src.hand.filter((c) => c.k === 'slash');
+    if (!out.length) return false;
+    src.hand = src.hand.filter((c) => c.k !== 'slash');
+    G.discard.push(...out);
+    log(`${nm(src)}: 베기 ${out.length}장을 버림`);
+    render();
+    await burnFx(src, out);
+    return true;
+  },
+  async sunquan(t) {
+    const wu = alivePlayers().filter((q) => q.hero.faction === '오' && q.hp < q.maxHp);
+    if (wu.length) { for (const q of wu) heal(q, 1); return true; }
+    return LAST_WORDS.huangzhong(t);
+  },
+  async zhouyu(t) {
+    const pool = shuffle(alivePlayers().slice()).slice(0, 2);
+    if (!pool.length) return false;
+    for (const q of pool) {
+      if (!q.alive) continue;
+      fxE('burnHit', P(q));
+      await damage(q, 1, t);
+    }
+    return true;
+  },
+  async luxun(t, src) {
+    const n = Math.min(3, t.hand.length);
+    if (!src || !src.alive || !n || !src.hand.length) return false;
+    const out = await dropRandomHand(src, n);
+    log(`${nm(src)}: 손패 ${out.length}장을 버림`);
+    return true;
+  },
+  async lubu(t, src) {
+    if (!src || !src.alive) return false;
+    const eq = Object.keys(t.equip).filter((k) => t.equip[k]).map((k) => { const c = t.equip[k]; t.equip[k] = null; return c; });
+    if (!eq.length) return false;
+    src.hand.push(...eq);
+    log(`${nm(src)}: ${eq.map((c) => CARDS[c.k].name).join(', ')}을(를) 얻음`);
+    render();
+    emit('drawn', { id: src.id, n: eq.length });
+    return true;
+  },
+  async diaochan(t, src) {
+    if (!src || !src.alive) return false;
+    const q = othersInOrder(src).find((x) => x.alive && x !== t);
+    if (!q) return false;
+    log(`${nm(src)}와(과) ${nm(q)}의 일기토!`);
+    await resolveDuel(src, q);
+    return true;
+  },
+  async huatuo() {
+    const hurt = alivePlayers().filter((q) => q.hp < q.maxHp);
+    if (!hurt.length) return false;
+    for (const q of hurt) heal(q, 1);
+    return true;
+  },
+};
+
+async function lastWords(t, src) {
+  const h = t.hero;
+  const f = LAST_WORDS[h.id];
+  if (!f) return;
+  log(`${nm(t)}의 유언 [${h.last}]: ${h.lastDesc}`, 'skill');
+  emit('banner', { text: `${h.name}의 유언 · ${h.last}`, sub: h.lastDesc });
+  await sleep(900);
+  const did = await f(t, src);
+  if (!did) log('…그러나 아무 일도 일어나지 않았다', 'skill');
+  render();
+  await sleep(400);
+}
+
 async function kill(t, src) {
   say(t, 'die', 1);
   t.alive = false;
   t.revealed = true;
   t.hp = 0;
+  log(`${nm(t)} 전사 — 정체는 ${ROLES[t.role].name}`, 'death');
+  if (t.ctrl !== 'ai') emit('toast', { text: '전사했습니다. 남은 싸움을 지켜봅니다…', to: t.id });
+  render();
+  fxE('death', P(t));
+  await sleep(800);
+  // 판이 이미 끝났으면 유언 없이 끝낸다
+  if (!winnerNow()) await lastWords(t, src && src !== t ? src : null);
   G.discard.push(...t.hand);
   t.hand = [];
   for (const s of Object.keys(t.equip)) {
     if (t.equip[s]) G.discard.push(t.equip[s]);
     t.equip[s] = null;
   }
-  log(`${nm(t)} 전사 — 정체는 ${ROLES[t.role].name}`, 'death');
-  if (t.ctrl !== 'ai') emit('toast', { text: '전사했습니다. 남은 싸움을 지켜봅니다…', to: t.id });
   render();
-  fxE('death', P(t));
-  await sleep(800);
   checkWin(src);
   if (src && src.alive) {
     if (t.role === 'rebel') {
       draw(src, 3);
       log(`${nm(src)}: 반군 처치 보상으로 카드 3장`, 'sys');
+      render();
+      emit('drawn', { id: src.id, n: 3 });
+      fxE('tag', P(src), '처치 보상 +3장', 'gold');
+      await sleep(500);
     }
     if (t.role === 'guard' && src.role === 'lord') {
       G.discard.push(...src.hand);
@@ -1339,6 +1506,9 @@ async function kill(t, src) {
         src.equip[s] = null;
       }
       log(`${nm(src)}: 호위장을 죽인 벌로 모든 카드를 잃음`, 'sys');
+      render();
+      fxE('tag', P(src), '호위장 처치 벌칙!');
+      await sleep(500);
     }
     say(src, 'kill', 0.6);
     mood(src, 'smile', 2000);
@@ -1346,12 +1516,17 @@ async function kill(t, src) {
   render();
 }
 
-function checkWin(src) {
+function winnerNow() {
   const alive = alivePlayers();
   const lord = lordOf();
-  let w = null;
-  if (!lord.alive) w = alive.length === 1 && alive[0].role === 'schemer' ? 'schemer' : 'rebel';
-  else if (!alive.some((p) => p.role === 'rebel' || p.role === 'schemer')) w = 'lord';
+  if (!lord.alive) return alive.length === 1 && alive[0].role === 'schemer' ? 'schemer' : 'rebel';
+  if (!alive.some((p) => p.role === 'rebel' || p.role === 'schemer')) return 'lord';
+  return null;
+}
+
+function checkWin(src) {
+  const alive = alivePlayers();
+  const w = winnerNow();
   if (!w) return;
   const winners = alive.filter((p) => p.ctrl === 'ai' && (w === 'schemer' ? p.role === 'schemer' : TEAM[p.role] === w));
   const speaker = src && winners.includes(src) ? src : winners[0];
@@ -2410,7 +2585,7 @@ const RULES_HTML = `
     <h3>카드</h3>
     <ul class="cardlist">${Object.entries(DECK_LIST).map(([k, n]) => `<li><span class="li-ic t-${CARDS[k].type}">${icon(k)}</span><b>${CARDS[k].name}</b> ×${n} — ${CARDS[k].desc}</li>`).join('')}</ul>
     <h3>장수</h3>
-    <ul class="cardlist">${HEROES.map((h) => `<li><b>${h.name}</b> (${h.faction}, 체력 ${h.hp}) <i>${h.skill}</i> — ${h.desc}</li>`).join('')}</ul>
+    <ul class="cardlist">${HEROES.map((h) => `<li><b>${h.name}</b> (${h.faction}, 체력 ${h.hp}) <i>${h.skill}</i> — ${h.desc} <i>유언 [${h.last}]</i> ${h.lastDesc}</li>`).join('')}</ul>
     <h3>출처</h3>
     <p class="muted">장수 초상·카드 그림·전장 배경: Animagine XL 4.0 으로 직접 만든 그림 (CreativeML Open RAIL++-M) ·
     효과음·배경 음악: Stable Audio Open 1.0 으로 직접 만든 소리 (Powered by Stability AI) · 온라인 연결: PeerJS (MIT). 자세한 목록은 CREDITS.md</p>
@@ -2525,7 +2700,8 @@ function pickHero(role, options, sec = 0) {
         <button class="hero ${FACTION_CLASS[h.faction]}" data-hero="${h.id}">
           <span class="por">${portraitHTML(h)}</span>
           <span class="hi"><b>${h.name}</b> <small>${h.faction} · 체력 ${h.hp}${role === 'lord' ? '+1' : ''}</small>
-          <span class="hs"><i>${h.skill}</i> ${h.desc}</span></span>
+          <span class="hs"><i>${h.skill}</i> ${h.desc}</span>
+          <span class="hs last"><i>유언 · ${h.last}</i> ${h.lastDesc}</span></span>
         </button>`).join('')}</div>`);
     setModalHandler((e) => {
       const b = e.target.closest('[data-hero]');
@@ -3373,6 +3549,7 @@ function showHeroInfo(p) {
       <div class="if-stat">체력 ${Math.max(0, p.hp)}/${p.maxHp} · 손패 ${p.hand.length}장 · 사거리 ${range(p)}${d !== null ? ` · 나와의 거리 ${d}` : ''}${p.alive ? '' : ' · 쓰러짐'}</div>
     </div></div>
     <div class="if-skill"><b>[${h.skill}]</b> ${h.desc}</div>
+    <div class="if-skill last"><b>[유언 · ${h.last}]</b> ${h.lastDesc}</div>
     ${show && ROLES[p.role] ? `<div class="if-goal"><b>${ROLES[p.role].name}</b> — ${ROLES[p.role].goal}</div>` : ''}
     <div class="if-sec">장비</div>
     ${eq || '<div class="if-none">장착한 장비 없음 (사거리 1)</div>'}`);
@@ -3524,7 +3701,7 @@ function bind() {
     if (info) { toast(CARDS[info.dataset.info].desc); return; }
     if (e.target.closest('[data-act="myskill"]')) {
       const h = meP().hero;
-      toast(`[${h.skill}] ${h.desc}`);
+      toast(`[${h.skill}] ${h.desc} / 유언 [${h.last}] ${h.lastDesc}`);
     }
   });
   $('#endBtn').addEventListener('click', () => {

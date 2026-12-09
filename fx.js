@@ -339,6 +339,11 @@
       floatText(el, label, 'blue');
     },
 
+    /** 글씨만 띄우기 (소리·불꽃 없이): 누가 무엇을 당했는지 알려 줄 때 */
+    tag(el, label, cls = 'muted') {
+      floatText(el, label, cls);
+    },
+
     miss(el, label = '빗나감!') {
       const c = center(el);
       burst(c.x, c.y, 10, { speed: 90, colors: ['#e6d8ff', '#b59bff'], size: 6, life: 0.6, g: -60 });

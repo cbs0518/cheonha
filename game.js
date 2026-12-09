@@ -14,7 +14,7 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&
 const IN_BROWSER = typeof window !== 'undefined';
 /** 게임 버전. 올릴 때마다 sw.js 의 VERSION(cheonha-vNN)과 같은 숫자로 함께 올린다.
  *  온라인 방은 방장과 버전이 같아야 들어갈 수 있다 (규칙·통신이 바뀌었을 수 있으므로) */
-const APP_VERSION = 'v92';
+const APP_VERSION = 'v94';
 
 let G = null;
 let uid = 0;
@@ -355,6 +355,13 @@ const EVENTS = {
     sfx('draw');
     if (p.isHuman) fx('turn', '나의 차례', `카드 ${n}장을 뽑았습니다`);
     else fx('dealTo', seatBase(p), n);
+  },
+  /** 카드를 뽑음: 덱에서 카드가 날아간다 (나는 손패로, 남은 자리로) */
+  drawn({ id, n }) {
+    const p = G.players[id];
+    sfx('draw');
+    fx('dealTo', p.isHuman ? $('#hand') : seatBase(p), n);
+    fx('drawCards', seatBase(p), n);
   },
   spot({ id, k, tid, label }) { spotOpenLocal(G.players[id], k, tid == null ? null : G.players[tid], label); },
   spotClose() { spotCloseLocal(); },
@@ -1040,7 +1047,8 @@ async function playCard(p, card, target) {
       case 'supply':
         draw(p, 2);
         render();
-        fxE('drawCards', P(p), 2);
+        emit('drawn', { id: p.id, n: 2 });
+        await sleep(500);
         break;
       case 'fire':
       case 'ambush': {
@@ -1080,6 +1088,9 @@ async function playCard(p, card, target) {
         await resolveDuel(p, target);
         break;
       case 'steal': {
+        // 공격처럼 빼앗는 사람이 대상에게 달려들어, 누가 누구 것을 빼앗는지 보이게 한다
+        await strike(p, target);
+        fxE('tag', P(target), '탈취당함!');
         const x = await choosePick(p, target, '빼앗기');
         if (x) {
           await stealFx(p, target, x);
@@ -1092,6 +1103,8 @@ async function playCard(p, card, target) {
         break;
       }
       case 'sabotage': {
+        await strike(p, target);
+        fxE('tag', P(target), '교란당함!');
         const x = await choosePick(p, target, '부수기');
         if (x) {
           G.discard.push(x.c);
@@ -1112,6 +1125,8 @@ async function playCard(p, card, target) {
   if (def.type === 'tactic' && p.hero.id === 'luxun' && p.alive) {
     draw(p, 1);
     log('육손 [지략]: 카드 1장을 뽑음', 'skill');
+    render();
+    emit('drawn', { id: p.id, n: 1 });
   }
   render();
   await sleep(200);
@@ -1951,6 +1966,8 @@ function cardHTML(c, opt = {}) {
 function render() {
   if (!G || !IN_BROWSER) return;
   if (isHostOnline()) markDirty();
+  // 턴 종료를 묻는 사이 시간이 다 돼 차례가 넘어갔으면 물음 창을 닫는다
+  if (!G.ui.awaiting && $('#modalSheet [data-opt="end"]')) closeModal();
   const me = meP();
   const cur = G.current;
   $('#turnInfo').textContent = G.over
@@ -3453,7 +3470,24 @@ function bind() {
       toast(`[${h.skill}] ${h.desc}`);
     }
   });
-  $('#endBtn').addEventListener('click', () => { if (G && G.ui.awaiting) { sfx('select'); submitAction({ type: 'end' }); } });
+  $('#endBtn').addEventListener('click', () => {
+    if (!G || !G.ui.awaiting) return;
+    sfx('select');
+    // 아직 쓸 수 있는 카드가 있으면 한 번 묻는다 (시간이 다 돼 가면 묻지 않고 바로 끝낸다)
+    const me = meP();
+    const left = me.hand.filter((c) => !whyNot(me, c)).length;
+    if (!left || $('#endBtn').classList.contains('urgent')) { submitAction({ type: 'end' }); return; }
+    const tok = gameToken;
+    openModal(`
+      <p class="ask">아직 쓸 수 있는 카드가 ${left}장 있습니다.<br>턴을 끝낼까요?</p>
+      <div class="btns"><button data-opt="end" class="primary">턴 종료</button><button data-opt="no">취소</button></div>`, 'ask');
+    setModalHandler((e) => {
+      const btn = e.target.closest('[data-opt]');
+      if (!btn) return;
+      closeModal();
+      if (btn.dataset.opt === 'end' && G && tok === gameToken && G.ui.awaiting) submitAction({ type: 'end' });
+    });
+  });
   $('#cancelBtn').addEventListener('click', () => { if (G) { G.ui.selected = null; render(); } });
   $('#logBar').addEventListener('click', (e) => { if (G && !openLink(e)) showLog(); });
   $('#modalSheet').addEventListener('click', (e) => { if (G && e.target.closest('.fulllog')) openLink(e); }, true);

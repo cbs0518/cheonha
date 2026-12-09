@@ -14,7 +14,7 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&
 const IN_BROWSER = typeof window !== 'undefined';
 /** 게임 버전. 올릴 때마다 sw.js 의 VERSION(cheonha-vNN)과 같은 숫자로 함께 올린다.
  *  온라인 방은 방장과 버전이 같아야 들어갈 수 있다 (규칙·통신이 바뀌었을 수 있으므로) */
-const APP_VERSION = 'v105';
+const APP_VERSION = 'v107';
 
 let G = null;
 let uid = 0;
@@ -353,7 +353,9 @@ const EVENTS = {
   fx: ({ n, a }) => fx(n, ...a.map(resolveArg)),
   sfx: ({ n }) => sfx(n),
   toast: ({ text, to }) => { if (to === undefined || to === meP().id) toast(text); },
+  peek({ id, i }) { PEEK = { id, i }; applyPeek(); },
   turnStart({ id, n }) {
+    PEEK = { id: null, i: -1 };
     const p = G.players[id];
     sfx('draw');
     if (p.isHuman) fx('turn', '나의 차례', `카드 ${n}장을 뽑았습니다`);
@@ -585,6 +587,21 @@ function takeRandom(t) {
 /* ───────── 카드 고르기 (탈취·교란) ─────────
  * 대상의 손패(뒷면)와 장비(앞면)를 화면 가운데 쫙 펼친다. 고르는 사람이 손을 올린 카드는
  * 모두의 화면에서 들려 보이고, 대상 본인은 자기 카드 앞면을 보며 어느 것을 노리는지 지켜본다. */
+/** 차례인 사람이 만지작거리는 카드 (자리 밑에 펼친 뒷면 중 몇 번째를 들어 올릴지) */
+let PEEK = { id: null, i: -1 };
+const FAN_MAX = 8;
+function fanHTML(p) {
+  const n = Math.min(p.hand.length, FAN_MAX);
+  if (!n) return '';
+  return `<div class="tfan" data-fan="${p.id}">${Array.from({ length: n }, (_, k) => `<i style="--k:${(k - (n - 1) / 2).toFixed(1)}"></i>`).join('')}</div>`;
+}
+function applyPeek() {
+  if (!IN_BROWSER) return;
+  for (const fan of document.querySelectorAll('.tfan')) {
+    const on = +fan.dataset.fan === PEEK.id ? Math.min(PEEK.i, fan.children.length - 1) : -1;
+    [...fan.children].forEach((c, k) => c.classList.toggle('up', k === on));
+  }
+}
 let PICK = null;          // 이 기기에 펼쳐진 고르기 { id, tid, n, mine, resolve, timer }
 let pickHostPeer = null;  // 방장: 지금 고르는 참가자의 연결 (손 올림 중계용)
 
@@ -1610,7 +1627,12 @@ async function aiPhase(p, token) {
   for (let i = 0; i < 30 && p.alive; i++) {
     const act = aiChoose(p);
     if (!act) break;
-    await sleep(450);
+    // 이것저것 만지작거리다 낼 카드를 들어 올린다 (다른 사람에게 힌트)
+    const n = p.hand.length;
+    if (n > 1 && Math.random() < 0.7) { emit('peek', { id: p.id, i: rand(n) }); await sleep(220); }
+    emit('peek', { id: p.id, i: p.hand.indexOf(act.card) });
+    await sleep(380);
+    emit('peek', { id: p.id, i: -1 });
     checkAbort(token);
     await playCard(p, act.card, act.target);
     checkAbort(token);
@@ -1894,18 +1916,38 @@ function isAlly(me, p) {
 
 /** innerHTML 을 바꾸되, 같은 초상 그림(<img data-por>)은 원래 요소를 다시 끼운다.
  *  휴대폰은 그림 요소를 새로 만들 때마다 한 프레임 동안 비어 보여 진영색 바탕이 깜빡였다 */
-function setHTMLKeepImgs(box, html) {
-  const old = new Map();
-  for (const img of box.querySelectorAll('img[data-por]')) if (!old.has(img.dataset.por)) old.set(img.dataset.por, img);
-  box.innerHTML = html;
-  for (const img of box.querySelectorAll('img[data-por]')) {
-    const keep = old.get(img.dataset.por);
-    if (!keep) continue;
-    old.delete(img.dataset.por);
-    const want = img.getAttribute('src');
-    img.replaceWith(keep);
-    swapSrc(keep, want); // 표정이 바뀌었으면 새 그림이 준비된 뒤 바꾼다
+/** 바뀐 곳만 고쳐 쓰는 다시 그리기.
+ * innerHTML 로 통째로 갈면 아이폰(WebKit)이 그림을 떼었다 붙이면서 한순간 비워 깜빡이므로,
+ * 같은 자리의 같은 태그는 그대로 두고 속성·글자만 바꾼다. 초상 그림이 바뀔 때는 준비된 뒤에 바꾼다(swapSrc). */
+function morphNode(a, b) {
+  if (a.nodeType !== 1) { if (a.nodeValue !== b.nodeValue) a.nodeValue = b.nodeValue; return; }
+  // data-want·data-f 는 그림 바꾸기 중의 표시라 그대로 둔다
+  for (const at of [...a.attributes]) if (!b.hasAttribute(at.name) && at.name !== 'data-want' && at.name !== 'data-f') a.removeAttribute(at.name);
+  for (const at of [...b.attributes]) {
+    if (a.getAttribute(at.name) === at.value) continue;
+    if (a.tagName === 'IMG' && at.name === 'src' && a.dataset.por) swapSrc(a, at.value);
+    else a.setAttribute(at.name, at.value);
   }
+  morphChildren(a, b);
+}
+function morphChildren(a, b) {
+  const an = [...a.childNodes];
+  const bn = [...b.childNodes];
+  for (let i = 0; i < bn.length; i++) {
+    const x = an[i];
+    const y = bn[i];
+    if (!x) { a.appendChild(y); continue; }
+    const same = x.nodeType === y.nodeType && x.nodeName === y.nodeName
+      && (x.nodeType !== 1 || (x.getAttribute('data-pid') === y.getAttribute('data-pid') && x.getAttribute('data-por') === y.getAttribute('data-por')));
+    if (same) morphNode(x, y);
+    else a.replaceChild(y, x);
+  }
+  for (let i = bn.length; i < an.length; i++) an[i].remove();
+}
+function setHTMLKeepImgs(box, html) {
+  const t = document.createElement(box.tagName);
+  t.innerHTML = html;
+  morphChildren(box, t);
 }
 
 function seatHTML(p, me, targets, angle, spot) {
@@ -1937,6 +1979,7 @@ function seatHTML(p, me, targets, angle, spot) {
     <span class="seat-nick${mine ? ' mine' : ''}"${nickStyle(nickColor(p, mine))}>${esc(p.nick || (mine ? myNick() : 'AI'))}</span>
     <div class="nm"><b>${p.hero.name}</b>${roleBadge(p, show || mine)}</div>
     <div class="hp">${hearts(p)}</div>
+    ${G.current === p && !mine && p.alive && !G.over ? fanHTML(p) : ''}
     ${gearIcons(p) ? `<div class="gear${Math.cos(rad) > 0.35 ? ' left' : ''}">${gearIcons(p)}</div>` : ''}
     <div class="meta">${d !== null ? `<span class="dist${reach ? ' reach' : ''}">${reach ? '⚔ ' : ''}거리 ${d}</span>` : ''}${mine ? `<span class="mystat">사거리 ${range(p)} · 베기 ${p.slashUsed}/${slashLimit(p) > 50 ? '∞' : slashLimit(p)}</span>` : ''}</div>
   </div>`;
@@ -2083,12 +2126,13 @@ function renderTable(me, targets) {
   tablePos = seatSpots(all.map((p) => tableAngles.get(p.id)));
   const seats = el.querySelector('.seats');
   setHTMLKeepImgs(seats, all.map((p, k) => seatHTML(p, me, targets, tableAngles.get(p.id), tablePos[k])).join(''));
+  applyPeek();
   fitSeats(seats);
   renderPiles(el);
   drawTableLines(el, all, me);
 }
 
-/** 내 자리에서 사거리 안에 있는 사람에게 살짝 휜 화살표 */
+/** 차례인 사람 자리에서 사거리 안에 있는 사람에게 살짝 휜 화살표 */
 function drawTableLines(el, all, me) {
   const svg = el.querySelector('.tbl-svg');
   const seats = el.querySelector('.seats');
@@ -2112,8 +2156,12 @@ function drawTableLines(el, all, me) {
   const pf = pid('pk-from');
   const pt = pid('pk-to');
   const pairs = pf && pt ? [[pf, pt, 'pair']]
-    : me.alive && !G.over ? all.filter((p) => p !== me && p.alive && inRange(me, p)).map((p) => [me, p, G.current === me ? 'mine' : ''])
-      : [];
+    : (() => {
+      // 지금 차례인 사람의 사거리를 보여 준다 (내 차례면 진하게)
+      const src = G.current && G.current.alive ? G.current : me;
+      if (!src.alive || G.over) return [];
+      return all.filter((p) => p !== src && p.alive && inRange(src, p)).map((p) => [src, p, src === me ? 'mine' : '']);
+    })();
   {
     for (const [src, p, kind] of pairs) {
       const from = at(src);
@@ -2160,7 +2208,7 @@ function meHTML(me) {
 
 /** 카드 그림: 명대 판화(무비지·본초강목·삼국지통속연의)에서 먹선만 오려 낸 그림 — 출처는 CREDITS.md */
 function icon(k) {
-  return `<img class="gi pic" src="cardimg/${k}.jpg" alt="" draggable="false">`;
+  return `<img class="gi pic" src="cardimg/${k}.jpg" alt="" draggable="false" data-keep="gi:${k}">`;
 }
 /** 카드 앞면 내용: 한자 낙관, 그림, 이름 띠, 짧은 설명 */
 function cardFace(k) {

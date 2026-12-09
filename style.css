@@ -1405,3 +1405,13 @@ h2 .ver { font-size: 12px; font-weight: 400; margin-left: 4px; }
 #modal.titled > #modalSheet { position: relative; z-index: 1; }
 @media (max-width: 560px) { #titleBg .tb:nth-child(n+4) { display: none; } }
 @media (pointer: coarse) { #titleBg .tb img { animation: none; } }
+
+/* 차례인 사람의 손패: 자리 밑에 뒷면을 부채꼴로, 만지작거리는 카드는 들어 올린다 */
+.tfan { position: absolute; top: calc(100% - 4px); left: 50%; height: 26px; width: 0; pointer-events: none; z-index: 3; }
+.tfan i {
+  position: absolute; left: -8px; top: 0; width: 16px; height: 23px; border-radius: 3px;
+  background: linear-gradient(135deg, #8e2a1c, #5a170e); border: 1px solid #e0b45c; box-shadow: 0 1px 3px rgba(0, 0, 0, .6);
+  transform: translateX(calc(var(--k) * 9px)) rotate(calc(var(--k) * 7deg)); transform-origin: 50% 140%;
+  transition: transform .18s cubic-bezier(.3, 1.4, .5, 1), box-shadow .18s;
+}
+.tfan i.up { transform: translateX(calc(var(--k) * 9px)) rotate(calc(var(--k) * 7deg)) translateY(-8px) scale(1.25); box-shadow: 0 0 8px rgba(255, 210, 120, .95); z-index: 2; }

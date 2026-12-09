@@ -432,7 +432,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 }
 
 /* 하단 버튼 */
-#actions { flex: none; display: flex; align-items: center; gap: 8px; }
+#actions { flex: none; display: flex; align-items: center; gap: 8px; margin-top: 10px; } /* 손패와 턴 종료 사이를 띄워 잘못 누르지 않게 */
 /* 안내 글: 손패 바로 위(탁자 아래 테두리)에 한 줄로 얹는다 */
 #hint {
   position: absolute; left: 50%; bottom: calc(100% - 14px); translate: -50% 0; z-index: 3;
@@ -1315,7 +1315,7 @@ body:has(#artView.show) #info { opacity: 0; pointer-events: none; }
     max-width: none;
     display: grid;
     grid-template-columns: minmax(0, 2.6fr) auto minmax(120px, 1fr);
-    grid-template-rows: auto minmax(0, 1fr) auto 50px;
+    grid-template-rows: auto minmax(0, 1fr) auto 60px;
     grid-template-areas: "opp top top" "opp log log" "opp hand hand" "opp cancel end";
     column-gap: 6px; row-gap: 6px;
     padding: calc(var(--safe-t) + 6px) max(10px, env(safe-area-inset-right)) max(calc(var(--safe-b) - 12px), 6px) max(10px, env(safe-area-inset-left));
@@ -1326,7 +1326,7 @@ body:has(#artView.show) #info { opacity: 0; pointer-events: none; }
   #me { display: none; }
   #actions { display: contents; } /* 안의 기록·버튼을 바깥 격자에 직접 놓는다 */
   #logBar { grid-area: log; max-height: none; min-height: 0; font-size: 11px; padding: 4px 8px; }
-  #handArea { grid-area: hand; padding-top: 20px; }
+  #handArea { grid-area: hand; padding-top: 20px; margin-bottom: 8px; }
   #hint { top: 0; bottom: auto; max-width: 100%; } /* 손패 칸 맨 위 한 줄 */
   #hand { height: 118px; }
   #hand .card { font-size: 9.4px; }
@@ -1334,7 +1334,7 @@ body:has(#artView.show) #info { opacity: 0; pointer-events: none; }
   #cancelBtn[hidden] { display: none; }
   #endBtn { grid-area: cancel / cancel / end / end; }
   #cancelBtn:not([hidden]) ~ #endBtn { grid-area: end; }
-  #cancelBtn, #endBtn { height: auto; font-size: 17px; } /* 아래 남는 공간을 채운다 */
+  #cancelBtn, #endBtn { height: auto; font-size: 17px; margin-top: 10px; } /* 손패와 띄워 잘못 누르지 않게 */
 }
 
 /* ───── 휴대폰 브라우저: 홈 화면 설치 안내 ───── */

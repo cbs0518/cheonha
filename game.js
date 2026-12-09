@@ -14,7 +14,7 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&
 const IN_BROWSER = typeof window !== 'undefined';
 /** 게임 버전. 올릴 때마다 sw.js 의 VERSION(cheonha-vNN)과 같은 숫자로 함께 올린다.
  *  온라인 방은 방장과 버전이 같아야 들어갈 수 있다 (규칙·통신이 바뀌었을 수 있으므로) */
-const APP_VERSION = 'v90';
+const APP_VERSION = 'v92';
 
 let G = null;
 let uid = 0;
@@ -1971,7 +1971,7 @@ function render() {
   renderLogBar();
 
   $('#endBtn').disabled = !G.ui.awaiting;
-  $('#cancelBtn').hidden = !(G.ui.awaiting && G.ui.selected);
+  $('#cancelBtn').hidden = true; // 취소는 고른 카드를 다시 누르거나 탁자 빈 곳을 눌러서 한다
   renderHint();
 
   // 중앙 무대의 체력·피격 표시 갱신
@@ -2001,7 +2001,7 @@ function renderHint() {
   else if (G.ui.selected) {
     const d = CARDS[G.ui.selected.k];
     const t = targetsFor(me, G.ui.selected);
-    hint = `<b>${d.name}</b> ${d.desc}<br>${t ? '→ 빛나는 대상을 탭하거나 카드를 끌어다 놓으세요' : '→ 한 번 더 탭하거나 위로 끌어 올리면 사용'}`;
+    hint = `<b>${d.name}</b> ${d.desc}<br>${t ? '→ 빛나는 대상을 탭하세요 (카드를 다시 탭하면 취소)' : '→ 한 번 더 탭하거나 위로 끌어 올리면 사용'}`;
   } else hint = '카드를 위로 끌어 올리거나 탭해서 쓰세요';
   $('#hint').innerHTML = hint;
 }
@@ -3148,8 +3148,10 @@ function onCardTap(cid) {
   }
   const t = targetsFor(me, card);
   if (G.ui.selected === card) {
-    if (!t) submitAction({ type: 'play', card });
-    else toast('빛나는 대상을 탭하세요');
+    if (!t) { submitAction({ type: 'play', card }); return; }
+    // 대상이 필요한 카드를 한 번 더 누르면 선택을 푼다 (취소 버튼 대신)
+    G.ui.selected = null;
+    render();
     return;
   }
   sfx('select');
@@ -3438,7 +3440,9 @@ function bind() {
     const info = !aiming && e.target.closest('[data-info]');
     if (info && G) { showCardInfo(info.dataset.info); return; }
     const s = e.target.closest('[data-pid]');
-    if (s && G) onSeatTap(+s.dataset.pid);
+    if (s && G) { onSeatTap(+s.dataset.pid); return; }
+    // 고른 카드 내려놓기: 탁자의 빈 곳을 누르면 선택을 푼다 (취소 버튼 대신)
+    if (aiming) { G.ui.selected = null; render(); }
   });
   $('#me').addEventListener('click', (e) => {
     if (!G) return;

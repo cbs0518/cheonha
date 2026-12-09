@@ -1315,7 +1315,7 @@ body:has(#artView.show) #info { opacity: 0; pointer-events: none; }
     max-width: none;
     display: grid;
     grid-template-columns: minmax(0, 2.6fr) auto minmax(120px, 1fr);
-    grid-template-rows: auto minmax(0, 1fr) auto minmax(48px, 17%);
+    grid-template-rows: auto minmax(0, 1fr) auto 50px;
     grid-template-areas: "opp top top" "opp log log" "opp hand hand" "opp cancel end";
     column-gap: 6px; row-gap: 6px;
     padding: calc(var(--safe-t) + 6px) max(10px, env(safe-area-inset-right)) max(calc(var(--safe-b) - 12px), 6px) max(10px, env(safe-area-inset-left));

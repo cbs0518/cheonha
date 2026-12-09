@@ -14,7 +14,7 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&
 const IN_BROWSER = typeof window !== 'undefined';
 /** 게임 버전. 올릴 때마다 sw.js 의 VERSION(cheonha-vNN)과 같은 숫자로 함께 올린다.
  *  온라인 방은 방장과 버전이 같아야 들어갈 수 있다 (규칙·통신이 바뀌었을 수 있으므로) */
-const APP_VERSION = 'v95';
+const APP_VERSION = 'v96';
 
 let G = null;
 let uid = 0;
@@ -186,12 +186,15 @@ function linkCards(html) {
     .replace(/「([^」]+)」/g, (m, n) => (by[n] ? `<span class="lk" data-card="${by[n]}">「${n}」</span>` : m))
     .replace(/\(([^()]+)\)/g, (m, n) => (by[n] ? `(<span class="lk" data-card="${by[n]}">${n}</span>)` : m));
 }
-const fmtLinked = (s) => linkCards(esc(String(s))).replace(/⟦(\d+)⟧/g, (m, id) => {
+/** chat: 대화 줄이면 말한 사람 이름을 그 사람의 이름 색으로 칠한다 */
+const fmtLinked = (s, chat = false) => linkCards(esc(String(s))).replace(/⟦(\d+)⟧/g, (m, id) => {
   const p = G && G.players[+id];
-  return p ? `<span class="lk who" data-hero="${p.id}">${esc(dispName(p))}</span>` : '?';
+  if (!p) return '?';
+  const c = chat ? nickColor(p, p.isHuman) : '';
+  return `<span class="lk who${c ? ' nc' : ''}" data-hero="${p.id}"${c ? ` style="color:${c}"` : ''}>${esc(dispName(p))}</span>`;
 });
 function renderLogBar() { if (G) $('#logBar').innerHTML = G.log.slice(-14).map(logLine).join(''); }
-const logLine = (e) => `<div class="ll ${e.cls}">${fmtLinked(e.ids ? logFor(e, meP().id) : e.text)}</div>`;
+const logLine = (e) => `<div class="ll ${e.cls}">${fmtLinked(e.ids ? logFor(e, meP().id) : e.text, e.cls === 'chat')}</div>`;
 
 /* ───────── 소리·이펙트 연결 (모듈이 없으면 아무것도 하지 않음) ───────── */
 
@@ -2302,7 +2305,7 @@ function renderChat() {
     ? G.chat.map((m) => {
       const p = G.players[m.id];
       const who = p.nick && p.ctrl !== 'ai' ? `${dispName(p)} · ${p.nick}` : dispName(p);
-      return `<div class="cm${p.isHuman ? ' me' : ''}"><span class="who ${FACTION_CLASS[p.hero.faction]}">${esc(who)}</span><span class="tx">${linkCards(esc(m.text))}</span></div>`;
+      return `<div class="cm${p.isHuman ? ' me' : ''}"><span class="who ${FACTION_CLASS[p.hero.faction]}"${nickStyle(nickColor(p, p.isHuman))}>${esc(who)}</span><span class="tx">${linkCards(esc(m.text))}</span></div>`;
     }).join('')
     : '<div class="cm sys">장수들과 이야기를 나눠보세요. 말투에 따라 반응이 달라집니다.</div>';
   list.scrollTop = list.scrollHeight;

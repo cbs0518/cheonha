@@ -12,6 +12,9 @@ const shuffle = (a) => {
 };
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const IN_BROWSER = typeof window !== 'undefined';
+/** 게임 버전. 올릴 때마다 sw.js 의 VERSION(cheonha-vNN)과 같은 숫자로 함께 올린다.
+ *  온라인 방은 방장과 버전이 같아야 들어갈 수 있다 (규칙·통신이 바뀌었을 수 있으므로) */
+const APP_VERSION = 'v89';
 
 let G = null;
 let uid = 0;
@@ -2413,6 +2416,7 @@ function showStart() {
         <button data-act="join">방 참가</button>
       </div>
       <button class="ghost" data-act="rules">규칙 보기</button>
+      <p class="ver">천하쟁패 ${APP_VERSION}</p>
     </div>`);
   setModalHandler((e) => {
     const n = e.target.closest('[data-n]');
@@ -2670,7 +2674,7 @@ function showJoin(code, err) {
     netAttempt = 'join';
     lastCode = c;
     showWaiting(`방 ${c}에 들어가는 중…`, '취소');
-    globalThis.NET.join(c, { nick: myNick(), cid: myCid() });
+    globalThis.NET.join(c, { nick: myNick(), cid: myCid(), ver: APP_VERSION });
   };
   setModalHandler((e) => {
     if (e.target.closest('[data-act="go"]')) go();
@@ -2698,6 +2702,10 @@ function hostOnJoin(peer, meta) {
   const cid = String(meta.cid || '');
   const deny = (why) => { N.send(peer, { t: 'deny', why }); N.drop(peer); };
   if (!ROOM) { deny('방이 없습니다'); return; }
+  if (meta.ver !== APP_VERSION) {
+    deny(`방장과 게임 버전이 다릅니다 (방장 ${APP_VERSION} · 나 ${String(meta.ver || '예전 버전').slice(0, 12)}). 앱을 완전히 닫았다가 다시 열어 업데이트한 뒤 들어오세요.`);
+    return;
+  }
   if (cid && ROOM.banned.has(cid)) { deny('이 방에서 강퇴당했습니다'); return; }
   if (ROOM.phase !== 'lobby') {
     // 게임 중에 끊겼던 사람이 돌아오면 원래 자리로
@@ -3013,7 +3021,7 @@ function showLobby() {
       <button class="ghost" data-act="leave">방 나가기</button>`;
   }
   openModal(`
-    <h2>방 <span class="roomcode">${esc(L.code)}</span></h2>
+    <h2>방 <span class="roomcode">${esc(L.code)}</span> <small class="ver">${APP_VERSION}</small></h2>
     <p class="sub">친구에게 코드나 초대 링크를 보내세요. 4~7명이 모이면 시작합니다.</p>
     <button class="share" data-act="share">초대 링크 보내기</button>
     <ul class="lobby">${rows}</ul>

@@ -1364,3 +1364,5 @@ body:has(#artView.show) #info { opacity: 0; pointer-events: none; }
   .card.ok { animation: none; box-shadow: var(--frame), 0 0 0 2px var(--gold), 0 0 12px rgba(224, 180, 92, .7), 0 .3em .8em rgba(0, 0, 0, .5); }
   .active .por { animation: none; box-shadow: 0 0 0 3px var(--gold), 0 0 16px rgba(224, 180, 92, .9); }
 }
+.ver { margin: 6px 0 0; text-align: center; font-size: 11px; color: var(--muted); opacity: .7; letter-spacing: .5px; }
+h2 .ver { font-size: 12px; font-weight: 400; margin-left: 4px; }

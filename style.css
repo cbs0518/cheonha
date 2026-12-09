@@ -1310,37 +1310,31 @@ body:has(#artView.show) #info { opacity: 0; pointer-events: none; }
 
 /* ───── 가로 화면 (휴대폰을 눕혔을 때): 왼쪽은 탁자, 오른쪽은 기록·손패·턴 종료 ───── */
 @media (orientation: landscape) and (max-height: 560px), (orientation: landscape) and (pointer: coarse) and (max-height: 1100px) { /* 휴대폰 가로, 폴더블·태블릿 가로 */
+  /* 왼쪽: 탁자(화면 높이 전부) / 오른쪽 줄: 머리줄 → 전투 기록(남는 높이 전부) → 손패 → 취소·턴 종료 */
   #app {
     max-width: none;
     display: grid;
-    /* 탁자가 화면 높이를 다 쓰고, 오른쪽 좁은 줄에 머리줄·기록·손패·턴 종료를 쌓는다 */
-    grid-template-columns: minmax(0, 2.6fr) minmax(200px, 1fr);
-    grid-template-rows: auto auto minmax(0, 1fr);
-    grid-template-areas: "opp top" "opp hand" "opp act";
-    column-gap: 10px; row-gap: 5px;
+    grid-template-columns: minmax(0, 2.6fr) auto minmax(120px, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto minmax(48px, 17%);
+    grid-template-areas: "opp top top" "opp log log" "opp hand hand" "opp cancel end";
+    column-gap: 6px; row-gap: 6px;
     padding: calc(var(--safe-t) + 6px) max(10px, env(safe-area-inset-right)) max(calc(var(--safe-b) - 12px), 6px) max(10px, env(safe-area-inset-left));
   }
+  #opponents { grid-area: opp; min-height: 0; margin-right: 4px; }
   #top { grid-area: top; }
-  #opponents { grid-area: opp; min-height: 0; }
-  /* 오른쪽 줄: 머리줄 → 손패 → 기록(남는 높이) → 취소·턴 종료 */
-  #actions {
-    display: grid; min-height: 0; gap: 6px;
-    grid-template-columns: auto 1fr;
-    grid-template-rows: minmax(0, 1fr) minmax(48px, 30%); /* 기록이 위를 채우고, 턴 종료가 아래 30% 를 채운다 */
-  }
-  #actions #logBar { grid-column: 1 / -1; max-height: none; min-height: 0; font-size: 11px; padding: 4px 8px; }
-  #actions #cancelBtn[hidden] { display: none; }
-  #actions #cancelBtn:not([hidden]) ~ #endBtn { grid-column: auto; }
-  #actions #endBtn { grid-column: 1 / -1; }
-  #cancelBtn, #endBtn { flex: 1; }
   #top .brand { width: 28px; height: 28px; }
   #me { display: none; }
-  #handArea { grid-area: hand; }
+  #actions { display: contents; } /* 안의 기록·버튼을 바깥 격자에 직접 놓는다 */
+  #logBar { grid-area: log; max-height: none; min-height: 0; font-size: 11px; padding: 4px 8px; }
+  #handArea { grid-area: hand; padding-top: 20px; }
+  #hint { top: 0; bottom: auto; max-width: 100%; } /* 손패 칸 맨 위 한 줄 */
   #hand { height: 118px; }
   #hand .card { font-size: 9.4px; }
-  #actions { grid-area: act; }
-  #hint { bottom: auto; top: calc(100% + 2px); max-width: 100%; } /* 가로: 손패 바로 아래(기록 칸 위쪽 빈 곳)에 */
-  #actions #cancelBtn, #actions #endBtn { height: auto; font-size: 17px; } /* 남는 아래 공간을 채운다 */
+  #cancelBtn { grid-area: cancel; }
+  #cancelBtn[hidden] { display: none; }
+  #endBtn { grid-area: cancel / cancel / end / end; }
+  #cancelBtn:not([hidden]) ~ #endBtn { grid-area: end; }
+  #cancelBtn, #endBtn { height: auto; font-size: 17px; } /* 아래 남는 공간을 채운다 */
 }
 
 /* ───── 휴대폰 브라우저: 홈 화면 설치 안내 ───── */
@@ -1362,3 +1356,11 @@ body:has(#artView.show) #info { opacity: 0; pointer-events: none; }
 .ig-room { margin: 4px 0 14px; padding: 10px; border: 1px dashed var(--gold); border-radius: 12px; }
 .ig-room b { font-size: 20px; letter-spacing: 3px; color: var(--gold); }
 .ig-skip { background: none; border: none; color: var(--muted); text-decoration: underline; font-size: 13px; padding: 8px; }
+
+/* ───── 휴대폰: 발열 줄이기 ─────
+ * 그림자(box-shadow)를 계속 바꾸는 반복 애니메이션은 매 프레임 화면을 다시 칠해 휴대폰을 뜨겁게 한다.
+ * 쓸 수 있는 카드의 반짝임과 차례 장수의 테두리 맥박은 휴대폰에서 멈춘 빛으로 바꾼다 (모양은 같게) */
+@media (pointer: coarse) {
+  .card.ok { animation: none; box-shadow: var(--frame), 0 0 0 2px var(--gold), 0 0 12px rgba(224, 180, 92, .7), 0 .3em .8em rgba(0, 0, 0, .5); }
+  .active .por { animation: none; box-shadow: 0 0 0 3px var(--gold), 0 0 16px rgba(224, 180, 92, .9); }
+}

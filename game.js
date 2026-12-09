@@ -14,7 +14,7 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&
 const IN_BROWSER = typeof window !== 'undefined';
 /** 게임 버전. 올릴 때마다 sw.js 의 VERSION(cheonha-vNN)과 같은 숫자로 함께 올린다.
  *  온라인 방은 방장과 버전이 같아야 들어갈 수 있다 (규칙·통신이 바뀌었을 수 있으므로) */
-const APP_VERSION = 'v104';
+const APP_VERSION = 'v105';
 
 let G = null;
 let uid = 0;
@@ -2549,7 +2549,22 @@ function openModal(html, kind = '') {
   const sheet = $('#modalSheet');
   sheet.innerHTML = html;
   sheet.className = kind;
+  titleBg(kind === 'title');
   $('#modal').hidden = false;
+}
+/** 시작 화면 뒤에 장수 그림을 세로 띠로 깔아 둔다 (다른 창에서는 치운다) */
+function titleBg(on) {
+  const m = $('#modal');
+  let bg = $('#titleBg');
+  if (!on) { if (bg) bg.remove(); m.classList.remove('titled'); return; }
+  if (bg) return;
+  bg = document.createElement('div');
+  bg.id = 'titleBg';
+  bg.setAttribute('aria-hidden', 'true');
+  bg.innerHTML = shuffle(HEROES.slice()).slice(0, 5)
+    .map((h, i) => `<div class="tb" style="--d:${i}"><img src="art/${h.id}.jpg" alt="" onerror="this.src='${porSrc(h, 'normal')}'"></div>`).join('');
+  m.prepend(bg);
+  m.classList.add('titled');
 }
 function closeModal() {
   $('#modal').hidden = true;
@@ -2649,7 +2664,6 @@ function showStart() {
       <div class="logo">天下爭覇</div>
       <h1>천하쟁패</h1>
       <p class="sub">정체를 숨긴 장수들의 카드 대결</p>
-      <div class="title-heroes">${shuffle(HEROES.slice()).slice(0, 5).map((h) => `<div class="por">${portraitHTML(h)}</div>`).join('')}</div>
       <div class="label">혼자 하기 (나 + AI)</div>
       <div class="seg">${[4, 5, 6, 7].map((n) => `<button data-n="${n}" class="${n === chosenCount ? 'on' : ''}">${n}명</button>`).join('')}</div>
       <div class="label sm">연출 속도</div>
@@ -2664,7 +2678,7 @@ function showStart() {
       </div>
       <button class="ghost" data-act="rules">규칙 보기</button>
       <p class="ver">천하쟁패 ${APP_VERSION}</p>
-    </div>`);
+    </div>`, 'title');
   setModalHandler((e) => {
     const n = e.target.closest('[data-n]');
     if (n) { chosenCount = +n.dataset.n; sfx('select'); readNick(); showStart(); return; }

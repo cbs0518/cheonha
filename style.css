@@ -756,8 +756,6 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .sub.small { font-size: 12px; margin: 2px 0 10px; }
 
 /* 시작 화면 초상 */
-.title-heroes { display: flex; justify-content: center; margin: 4px 0 6px; }
-.title-heroes .por { width: 54px; height: 54px; margin: 0 -5px; border-width: 2px; }
 .hero .por { width: 54px; height: 54px; }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1393,3 +1391,17 @@ h2 .ver { font-size: 12px; font-weight: 400; margin-left: 4px; }
 /* 유언 설명 */
 .hs.last, .if-skill.last { color: #e9b0a0; }
 .hs.last i, .if-skill.last b { color: #ff9a7a; }
+
+/* 시작 화면 배경: 장수 그림 세로 띠 (천천히 움직임) */
+#titleBg { position: absolute; inset: 0; display: flex; overflow: hidden; z-index: 0; pointer-events: none; }
+#titleBg .tb { flex: 1; position: relative; overflow: hidden; border-right: 1px solid rgba(0, 0, 0, .5); }
+#titleBg .tb img {
+  position: absolute; inset: -6% -30%; width: 160%; height: 112%; object-fit: cover; object-position: 50% 20%;
+  opacity: .55; filter: sepia(.35) saturate(.9);
+  animation: tbPan 18s ease-in-out infinite alternate; animation-delay: calc(var(--d) * -3.5s);
+}
+@keyframes tbPan { from { transform: translateY(-3%) scale(1); } to { transform: translateY(3%) scale(1.06); } }
+#titleBg::after { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 55%, rgba(10, 6, 4, .55), rgba(10, 6, 4, .85)); }
+#modal.titled > #modalSheet { position: relative; z-index: 1; }
+@media (max-width: 560px) { #titleBg .tb:nth-child(n+4) { display: none; } }
+@media (pointer: coarse) { #titleBg .tb img { animation: none; } }

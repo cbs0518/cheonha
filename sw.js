@@ -1,5 +1,5 @@
 // 오프라인 실행용 서비스 워커
-const VERSION = 'cheonha-v110';
+const VERSION = 'cheonha-v111';
 const ASSETS = [
   './',
   './index.html',
@@ -18,7 +18,7 @@ const ASSETS = [
   './icons/apple-touch-icon.png',
 ]
   .concat(["slash", "dodge", "herb", "feast", "fire", "ambush", "duel", "supply", "steal", "sabotage", "sword", "spear", "bow", "crossbow", "armor", "horse", "scout"].map((k) => `./cardart/${k}.png`))
-  .concat(["slash", "dodge", "herb", "feast", "fire", "ambush", "duel", "supply", "steal", "sabotage", "sword", "spear", "bow", "crossbow", "armor", "horse", "scout"].map((k) => `./cardimg/${k}.jpg`))
+  .concat(["slash", "dodge", "herb", "feast", "fire", "ambush", "duel", "supply", "steal", "sabotage", "sword", "spear", "bow", "crossbow", "armor", "rattan", "scale", "mingguang", "kurou", "levy", "tuntian", "horse", "scout"].map((k) => `./cardimg/${k}.jpg`))
   .concat(["caocao", "diaochan", "guanyu", "huangzhong", "huatuo", "liubei", "lubu", "luxun", "simayi", "sunquan", "zhangfei", "zhangliao", "zhaoyun", "zhouyu", "zhuge"].flatMap((h) => ["", "_angry", "_hurt", "_smile", "_down"].map((e) => `./portraits/${h}${e}.jpg`)))
   .concat(["chibi", "changban", "guandu", "wuzhang", "luoyang"].map((f) => `./bg/${f}.jpg`))
   .concat(["caocao", "diaochan", "guanyu", "huangzhong", "huatuo", "liubei", "lubu", "luxun", "simayi", "sunquan", "zhangfei", "zhangliao", "zhaoyun", "zhouyu", "zhuge"].map((h) => `./art/${h}.jpg`))

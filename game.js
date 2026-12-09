@@ -14,7 +14,7 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&
 const IN_BROWSER = typeof window !== 'undefined';
 /** 게임 버전. 올릴 때마다 sw.js 의 VERSION(cheonha-vNN)과 같은 숫자로 함께 올린다.
  *  온라인 방은 방장과 버전이 같아야 들어갈 수 있다 (규칙·통신이 바뀌었을 수 있으므로) */
-const APP_VERSION = 'v110';
+const APP_VERSION = 'v111';
 
 let G = null;
 let uid = 0;
@@ -80,20 +80,26 @@ const CARDS = {
   ambush:   { name: '기습',   type: 'tactic', han: '伏', short: '전원 베기 or 피해', desc: '나를 뺀 모두가 베기를 내야 합니다. 못 내면 피해 1.' },
   duel:     { name: '일기토', type: 'tactic', han: '鬪', short: '번갈아 베기 대결',  desc: '아무나 한 명을 지목합니다. 상대부터 번갈아 베기를 내고, 먼저 못 낸 쪽이 피해 1. 베기 횟수 제한과 무관합니다.' },
   supply:   { name: '군량',   type: 'tactic', han: '糧', short: '2장 뽑기',          desc: '카드를 2장 뽑습니다.' },
+  kurou:    { name: '고육계', type: 'tactic', han: '苦', short: '체력 1 잃고 3장',   desc: '내 체력을 1 잃고 카드를 3장 뽑습니다. 체력이 1이면 쓸 수 없습니다.' },
+  levy:     { name: '징발',   type: 'tactic', han: '徵', short: '3장 뽑고 2장 버림', desc: '카드를 3장 뽑은 뒤, 손패 2장을 골라 버립니다.' },
+  tuntian:  { name: '둔전',   type: 'tactic', han: '屯', short: '다음 턴에 3장',      desc: '내 앞에 깔아 둡니다. 다음 내 턴이 시작될 때 카드를 3장 뽑습니다. 그 사이 탈취·교란당하면 날아갑니다.' },
   steal:    { name: '탈취',   type: 'tactic', han: '奪', short: '거리1 카드 강탈',    desc: '거리 1 이내 한 명의 카드(손패·장비) 1장을 무작위로 빼앗습니다.' },
   sabotage: { name: '교란',   type: 'tactic', han: '亂', short: '카드 1장 파괴',      desc: '아무나 한 명의 카드(손패·장비) 1장을 무작위로 버리게 합니다.' },
   sword:    { name: '환도',   type: 'equip', slot: 'weapon', range: 2, han: '刀', short: '무기 · 사거리 2', desc: '무기. 사거리가 2가 됩니다.' },
   spear:    { name: '장창',   type: 'equip', slot: 'weapon', range: 3, han: '槍', short: '무기 · 사거리 3', desc: '무기. 사거리가 3이 됩니다.' },
   bow:      { name: '강궁',   type: 'equip', slot: 'weapon', range: 4, han: '弓', short: '무기 · 사거리 4', desc: '무기. 사거리가 4가 됩니다.' },
   crossbow: { name: '연노',   type: 'equip', slot: 'weapon', range: 1, han: '弩', short: '무기 · 베기 무제한', desc: '무기. 사거리 1이지만 베기를 턴마다 횟수 제한 없이 쓸 수 있습니다.' },
-  armor:    { name: '갑옷',   type: 'equip', slot: 'armor', han: '甲', short: '35% 자동 방어', desc: '방어구. 베기를 받을 때 35% 확률로 자동으로 막습니다.' },
+  armor:    { name: '철갑',   type: 'equip', slot: 'armor', han: '鐵', short: '베기 35% 자동 방어', desc: '갑옷. 베기를 받을 때 35% 확률로 자동으로 막습니다.' },
+  rattan:   { name: '등갑',   type: 'equip', slot: 'armor', han: '藤', short: '베기·기습 50% 방어, 화공 +1', desc: '갑옷. 베기와 기습을 50% 확률로 자동으로 막습니다. 대신 화공에 맞으면 피해가 1 늘어납니다.' },
+  scale:    { name: '어린갑', type: 'equip', slot: 'armor', han: '鱗', short: '큰 피해를 1로',      desc: '갑옷. 한 번에 2 이상의 피해를 받으면 1로 줄입니다.' },
+  mingguang:{ name: '명광개', type: 'equip', slot: 'armor', han: '光', short: '최대 체력 +1',       desc: '갑옷. 끼고 있는 동안 최대 체력이 1 늘어납니다(낄 때 체력도 +1). 벗거나 빼앗기면 원래대로 돌아갑니다.' },
   horse:    { name: '전마',   type: 'equip', slot: 'horse', han: '馬', short: '내게 오는 거리 +1', desc: '말. 다른 사람이 나를 볼 때 거리가 1 늘어납니다.' },
   scout:    { name: '척후',   type: 'equip', slot: 'scout', han: '斥', short: '내가 보는 거리 -1', desc: '정찰. 내가 다른 사람을 볼 때 거리가 1 줄어듭니다.' },
 };
 
 const DECK_LIST = {
-  slash: 30, dodge: 15, herb: 8, feast: 2, fire: 2, ambush: 3, duel: 3, supply: 4,
-  steal: 4, sabotage: 4, sword: 2, spear: 1, bow: 1, crossbow: 2, armor: 2, horse: 2, scout: 2,
+  slash: 30, dodge: 15, herb: 8, feast: 2, fire: 2, ambush: 3, duel: 3, supply: 2, kurou: 1, levy: 1, tuntian: 1,
+  steal: 4, sabotage: 4, sword: 2, spear: 1, bow: 1, crossbow: 2, armor: 1, rattan: 1, scale: 1, mingguang: 1, horse: 2, scout: 2,
 };
 
 const HEROES = [
@@ -562,6 +568,8 @@ function targetsFor(p, card) {
 function whyNot(p, card) {
   if (card.k === 'dodge') return '막기는 공격을 받을 때만 씁니다.';
   if (card.k === 'herb' && p.hp >= p.maxHp) return '체력이 가득 차 있습니다.';
+  if (card.k === 'kurou' && p.hp <= 1) return '체력이 1이면 쓸 수 없습니다.';
+  if (card.k === 'tuntian' && p.equip.farm) return '이미 둔전을 깔아 두었습니다.';
   if (card.k === 'slash' && p.slashUsed >= slashLimit(p)) return '이번 턴에는 베기를 더 쓸 수 없습니다.';
   const t = targetsFor(p, card);
   if (t && !t.length) {
@@ -587,6 +595,18 @@ function takeRandom(t) {
 /* ───────── 카드 고르기 (탈취·교란) ─────────
  * 대상의 손패(뒷면)와 장비(앞면)를 화면 가운데 쫙 펼친다. 고르는 사람이 손을 올린 카드는
  * 모두의 화면에서 들려 보이고, 대상 본인은 자기 카드 앞면을 보며 어느 것을 노리는지 지켜본다. */
+/** 명광개를 끼고 있으면 최대 체력 +1. 벗겨지면 되돌린다 */
+function syncMingguang(p) {
+  const on = !!(p.equip.armor && p.equip.armor.k === 'mingguang');
+  if (on === !!p.mg) return;
+  p.mg = on;
+  if (on) { p.maxHp += 1; if (p.alive) p.hp += 1; }
+  else { p.maxHp -= 1; p.hp = Math.min(p.hp, p.maxHp); }
+}
+function syncAllMingguang() {
+  if (!G || !G.players || (globalThis.NET && globalThis.NET.role === 'guest')) return;
+  for (const p of G.players) if (p.equip) syncMingguang(p);
+}
 /** 차례인 사람이 만지작거리는 카드 (자리 밑에 펼친 뒷면 중 몇 번째를 들어 올릴지) */
 let PEEK = { id: null, i: -1 };
 const FAN_MAX = 8;
@@ -839,6 +859,7 @@ function timerStop(slot) {
   if (slot === 'turn') hideRope();
 }
 function timerReset() {
+  TIMER.hold = false;
   TIMER.turn = null;
   TIMER.prompt = null;
   TIMER.paused = 0;
@@ -867,6 +888,8 @@ function timerTick() {
     if (T) T.end += dt;
     return;
   }
+  // 카드 효과가 진행되는 동안(전체 공격, 카드 빼앗기 등) 턴 시간은 멈춘다
+  if (T && TIMER.hold) { T.end += dt; return; }
   if (P) {
     if (T) T.end += dt; // 응답을 고르는 동안 내 턴 시간은 멈춤
     const rem = P.end - now;
@@ -994,6 +1017,16 @@ async function takeTurn(p, token) {
   draw(p, n);
   render();
   emit('turnStart', { id: p.id, n });
+  if (p.equip.farm) {
+    G.discard.push(p.equip.farm);
+    p.equip.farm = null;
+    await sleep(500);
+    draw(p, 3);
+    log(`${nm(p)}: 둔전 수확 — 카드 3장`, 'skill');
+    render();
+    emit('drawn', { id: p.id, n: 3 });
+    await sleep(500);
+  }
   if (p.ctrl !== 'ai') {
     await sleep(700);
   } else {
@@ -1040,6 +1073,7 @@ async function playCard(p, card, target) {
     if (old) G.discard.push(old);
     p.equip[def.slot] = card;
     log(`${nm(p)}: 「${def.name}」 장착`);
+    syncMingguang(p);
     render();
     spotOpen(p, card, null, `${def.name} 장착 — ${def.short}`);
     await sleep(450);
@@ -1089,6 +1123,48 @@ async function playCard(p, card, target) {
         emit('drawn', { id: p.id, n: 2 });
         await sleep(500);
         break;
+      case 'kurou':
+        // 제 살을 깎아 패를 얻는다 (체력이 1일 때는 못 씀)
+        p.hp -= 1;
+        log(`${nm(p)} [고육계]: 체력 1을 잃음 → ${p.hp}/${p.maxHp}`, 'dmg');
+        mood(p, 'hurt', 1500);
+        render();
+        fxE('damage', P(p), 1, MINE(p));
+        await sleep(450);
+        draw(p, 3);
+        render();
+        emit('drawn', { id: p.id, n: 3 });
+        await sleep(500);
+        break;
+      case 'levy': {
+        draw(p, 3);
+        render();
+        emit('drawn', { id: p.id, n: 3 });
+        await sleep(600);
+        const n = Math.min(2, p.hand.length);
+        if (!n) break;
+        let chosen;
+        if (p.ctrl === 'local') chosen = await humanDiscard(p, n, promptSec(15), '징발: 3장을 뽑았습니다.');
+        else if (p.ctrl === 'remote') chosen = await remoteDiscard(p, n, '징발: 3장을 뽑았습니다.');
+        else chosen = aiDiscard(p, n);
+        for (const c of chosen) {
+          p.hand.splice(p.hand.indexOf(c), 1);
+          G.discard.push(c);
+        }
+        log(`${nm(p)} [징발]: ${chosen.map((c) => CARDS[c.k].name).join(', ')} 버림`);
+        render();
+        await burnFx(p, chosen);
+        break;
+      }
+      case 'tuntian':
+        // 내 앞에 깔아 둔다 (장비칸처럼 보이고, 탈취·교란의 대상이 된다)
+        p.equip.farm = card;
+        log(`${nm(p)}: 둔전을 일굼 — 다음 차례에 3장`);
+        render();
+        fxE('equip', P(p), DEF(card.k));
+        await sleep(500);
+        render();
+        break;
       case 'fire':
       case 'ambush': {
         // 막을지는 모두에게 한꺼번에 묻고(각자 미리 고름), 공격은 한 명씩 차례로 들이받는다
@@ -1109,12 +1185,21 @@ async function playCard(p, card, target) {
             continue;
           }
           const ok = answers.get(q);
+          const rattan = q.equip.armor && q.equip.armor.k === 'rattan';
           if (fire) {
             await strike(p, q);
             if (ok) { fxE('block', P(q)); await sleep(300); continue; }
             fxE('burnHit', P(q));
-            await damage(q, p.hero.id === 'zhouyu' ? 2 : 1, p);
+            if (rattan) log(`${nm(q)}의 등갑에 불이 붙었다! 피해 +1`, 'skill');
+            await damage(q, (p.hero.id === 'zhouyu' ? 2 : 1) + (rattan ? 1 : 0), p);
           } else {
+            if (!ok && rattan && Math.random() < 0.5) {
+              log(`${nm(q)}의 등갑이 기습을 막았다`, 'skill');
+              await strike(p, q);
+              fxE('block', P(q), '등갑!');
+              await sleep(250);
+              continue;
+            }
             if (ok) { await counter(q, p); continue; }
             await strike(p, q);
             fxE('slash', P(q));
@@ -1219,10 +1304,12 @@ async function resolveSlash(p, t) {
     await sleep(300);
     return;
   }
-  if (t.equip.armor && Math.random() < 0.35) {
-    log(`${nm(t)}의 갑옷이 베기를 막았다`, 'skill');
+  const ar = t.equip.armor && t.equip.armor.k;
+  const guard = ar === 'armor' ? 0.35 : ar === 'rattan' ? 0.5 : 0;
+  if (guard && Math.random() < guard) {
+    log(`${nm(t)}의 ${CARDS[ar].name}이 베기를 막았다`, 'skill');
     await strike(p, t);
-    fxE('block', P(t), '갑옷!');
+    fxE('block', P(t), `${CARDS[ar].name}!`);
     await sleep(300);
     return;
   }
@@ -1307,6 +1394,11 @@ async function respond(q, kind, msg, count = 1, opt = {}) {
 }
 
 async function damage(t, n, src) {
+  if (n >= 2 && t.equip.armor && t.equip.armor.k === 'scale') {
+    log(`${nm(t)}의 어린갑: 피해 ${n} → 1`, 'skill');
+    fxE('block', P(t), '어린갑!');
+    n = 1;
+  }
   t.hp -= n;
   log(`${nm(t)} 피해 ${n} → 체력 ${Math.max(0, t.hp)}/${t.maxHp}`, 'dmg');
   if (t.hero.id === 'zhangfei') t.rage++;
@@ -1557,7 +1649,9 @@ function checkWin(src) {
 const CARD_VALUE = {
   herb: 9, dodge: 7, supply: 6, slash: 5, duel: 5, steal: 4, fire: 4, ambush: 4,
   feast: 3, sabotage: 3, crossbow: 3, bow: 3, spear: 2, sword: 2, armor: 3, horse: 2, scout: 2,
+  kurou: 4, levy: 5, tuntian: 5, rattan: 3, scale: 3, mingguang: 4,
 };
+const ARMOR_RANK = { armor: 1, rattan: 2, scale: 2, mingguang: 3 };
 
 function aiDiscard(p, n) {
   return [...p.hand].sort((a, b) => CARD_VALUE[a.k] - CARD_VALUE[b.k]).slice(0, n);
@@ -1573,6 +1667,7 @@ function aiChoose(p) {
     if (d.type !== 'equip') continue;
     const cur = p.equip[d.slot];
     if (!cur) return { card: c };
+    if (d.slot === 'armor' && (ARMOR_RANK[c.k] || 0) > (ARMOR_RANK[cur.k] || 0)) return { card: c };
     if (d.slot === 'weapon' && cur.k !== c.k) {
       const curCross = cur.k === 'crossbow';
       if (c.k === 'crossbow' && slashes >= 3) return { card: c };
@@ -1583,6 +1678,9 @@ function aiChoose(p) {
   // 2. 회복·보급
   if (p.hp < p.maxHp && find('herb')) return { card: find('herb') };
   if (find('supply')) return { card: find('supply') };
+  if (find('tuntian') && !p.equip.farm) return { card: find('tuntian') };
+  if (find('levy')) return { card: find('levy') };
+  if (find('kurou') && p.hp >= 3 && (p.hp >= p.maxHp - 1 || p.hand.some((c) => c.k === 'herb'))) return { card: find('kurou') };
 
   const others = alivePlayers().filter((q) => q !== p);
   const enemies = others
@@ -1676,7 +1774,8 @@ async function humanPhase(p, token) {
       const a = await waitHumanAction();
       checkAbort(token);
       if (a.type === 'end') break;
-      await playCard(p, a.card, a.target);
+      TIMER.hold = true;
+      try { await playCard(p, a.card, a.target); } finally { TIMER.hold = false; }
       checkAbort(token);
       if (!p.alive || G.turnExpired) break;
     }
@@ -1685,7 +1784,7 @@ async function humanPhase(p, token) {
   }
 }
 
-function humanDiscard(p, n, sec) {
+function humanDiscard(p, n, sec, why) {
   return new Promise((res) => {
     const picked = new Set();
     const finish = (cards) => {
@@ -1699,7 +1798,7 @@ function humanDiscard(p, n, sec) {
     const paint = () => {
       openModal(`
         <h2>손패 버리기</h2>
-        <p class="sub">손패 한도는 ${handLimit(p)}장입니다. ${n}장을 골라 버리세요.${sec ? ' 시간이 끝나면 자동으로 고릅니다.' : ''}</p>
+        <p class="sub">${why || `손패 한도는 ${handLimit(p)}장입니다.`} ${n}장을 골라 버리세요.${sec ? ' 시간이 끝나면 자동으로 고릅니다.' : ''}</p>
         ${sec ? ptimerHTML() : ''}
         <div class="pick">${p.hand.map((c) => cardHTML(c, { pick: picked.has(c.id) })).join('')}</div>
         <button class="primary big" data-act="ok" ${picked.size === n ? '' : 'disabled'}>버리기 (${picked.size}/${n})</button>`);
@@ -1785,7 +1884,7 @@ function dropAsks(peer) {
 
 async function remotePhase(p, token) {
   const sec = turnSec();
-  const end = Date.now() + sec * 1000;
+  let end = Date.now() + sec * 1000;
   for (let guard = 0; guard < 60; guard++) {
     const left = sec ? (end - Date.now()) / 1000 : 0;
     if (sec && left <= 0) break;
@@ -1798,15 +1897,17 @@ async function remotePhase(p, token) {
     const ts = targetsFor(p, card);
     const target = ts ? ts.find((q) => q.id === a.tid) : undefined;
     if (ts && !target) continue;
+    const t0 = Date.now();
     await playCard(p, card, target);
+    end += Date.now() - t0; // 카드 효과가 진행된 시간은 턴 시간에서 빼지 않는다
     checkAbort(token);
     if (!p.alive || p.ctrl !== 'remote') break;
   }
   if (p.ctrl === 'ai' && p.alive) await aiPhase(p, token); // 도중에 나가면 남은 턴은 AI가
 }
 
-async function remoteDiscard(p, n) {
-  const ids = await askRemote(p, 'discard', { n, limit: handLimit(p), sec: promptSec(15) }, promptSec(15));
+async function remoteDiscard(p, n, why) {
+  const ids = await askRemote(p, 'discard', { n, limit: handLimit(p), why, sec: promptSec(15) }, promptSec(15));
   const set = new Set(Array.isArray(ids) ? ids : []);
   const cards = p.hand.filter((c) => set.has(c.id));
   return cards.length === n ? cards : aiDiscard(p, n);
@@ -1842,7 +1943,7 @@ async function onGuestAsk(m) {
     return;
   }
   if (m.kind === 'discard') {
-    const cards = await humanDiscard(meP(), m.n, m.sec);
+    const cards = await humanDiscard(meP(), m.n, m.sec, m.why);
     if (PROMPT.rid === m.rid) guestAnswer(m.rid, cards.map((c) => c.id));
     return;
   }
@@ -1902,7 +2003,7 @@ function weaponBadge(p) {
 /** 무기 말고 다른 장비(갑옷·말·척후)는 작은 그림으로 */
 /** 무기 말고 다른 장비(갑옷·말·척후): 자리 카드 바깥 옆에 작은 카드로 세로로 늘어놓는다 */
 function gearIcons(p) {
-  return ['armor', 'horse', 'scout'].map((s) => p.equip[s]).filter(Boolean)
+  return ['armor', 'horse', 'scout', 'farm'].map((s) => p.equip[s]).filter(Boolean)
     .map((c) => `<span class="gcard g-${c.k}" data-info="${c.k}">${icon(c.k)}<i class="gh">${CARDS[c.k].han}</i><b>${CARDS[c.k].name}</b></span>`).join('');
 }
 
@@ -2227,6 +2328,7 @@ function cardHTML(c, opt = {}) {
 
 function render() {
   if (!G || !IN_BROWSER) return;
+  syncAllMingguang();
   if (isHostOnline()) markDirty();
   // 턴 종료를 묻는 사이 시간이 다 돼 차례가 넘어갔으면 물음 창을 닫는다
   if (!G.ui.awaiting && $('#modalSheet [data-opt="end"]')) closeModal();
@@ -2784,7 +2886,7 @@ function makePlayer(id, role, hero, extra) {
   const maxHp = hero.hp + (role === 'lord' ? 1 : 0);
   return Object.assign({
     id, isHuman: false, ctrl: 'ai', nick: '', hero, role, hp: maxHp, maxHp, alive: true, revealed: false,
-    hand: [], equip: { weapon: null, armor: null, horse: null, scout: null },
+    hand: [], equip: { weapon: null, armor: null, horse: null, scout: null, farm: null },
     slashUsed: 0, extraSlash: 0, rage: 0,
   }, extra);
 }
@@ -3577,7 +3679,7 @@ function showArt(h) {
 }
 
 const TYPE_NAME = { basic: '기본', tactic: '계략', equip: '장비' };
-const SLOT_NAME = { weapon: '무기', armor: '갑옷', horse: '말', scout: '척후' };
+const SLOT_NAME = { weapon: '무기', armor: '갑옷', horse: '말', scout: '척후', farm: '둔전' };
 
 function showCardInfo(k) {
   const d = CARDS[k];

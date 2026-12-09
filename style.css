@@ -672,7 +672,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 
 /* ───── 대화창 ───── */
 #chatPanel {
-  position: fixed; left: 0; right: 0; bottom: 0; z-index: 15; /* 말풍선·이펙트(16·17)는 대화창 위에 보인다 */
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 18; /* 대화창은 말풍선·이펙트(16·17) 위에 */
   max-width: 640px; margin: 0 auto;
   height: min(52dvh, 440px);
   display: flex; flex-direction: column;

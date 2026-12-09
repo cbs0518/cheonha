@@ -1,5 +1,5 @@
 // 오프라인 실행용 서비스 워커
-const VERSION = 'cheonha-v107';
+const VERSION = 'cheonha-v108';
 const ASSETS = [
   './',
   './index.html',

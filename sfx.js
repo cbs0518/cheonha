@@ -142,13 +142,27 @@
   }
   document.addEventListener('visibilitychange', musicSync); // 다른 앱으로 가면 멈춘다
 
-  // iOS·안드로이드는 사용자가 화면을 처음 만질 때 오디오를 켜야 함
+  // 아이폰: 게임 소리를 '미디어 재생'으로 다뤄 미디어 음량을 따르게 한다 (Safari 16.4+)
+  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { /* 무시 */ }
+
+  // iOS·안드로이드는 사용자가 화면을 만질 때 오디오를 켜야 함.
+  // 아이폰은 잠금·앱 전환 뒤 'interrupted' 로 멈추기도 해서, 만질 때마다 다시 깨운다
+  let primed = false;
   function unlock() {
     init();
-    if (ac && ac.state === 'suspended') ac.resume().then(musicSync, () => {});
+    if (!ac) return;
+    if (!primed) {
+      // 손을 댄 그 순간에 아주 짧은 무음을 한 번 재생해야 아이폰 사파리가 소리를 열어 준다
+      primed = true;
+      const s = ac.createBufferSource();
+      s.buffer = ac.createBuffer(1, 1, ac.sampleRate);
+      s.connect(ac.destination);
+      s.start(0);
+    }
+    if (ac.state !== 'running') ac.resume().then(musicSync, () => {});
     else musicSync();
   }
-  ['pointerdown', 'touchend', 'keydown'].forEach((e) => addEventListener(e, unlock, { passive: true }));
+  ['pointerdown', 'touchstart', 'touchend', 'click', 'keydown'].forEach((e) => addEventListener(e, unlock, { passive: true }));
 
   /** 녹음 효과음 재생. 성공하면 true */
   function sample(name, { t = 0, vol = 1, rate = 1 } = {}) {

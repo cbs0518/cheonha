@@ -1653,6 +1653,18 @@ function isAlly(me, p) {
   return side(me.role) !== null && side(me.role) === side(p.role);
 }
 
+/** innerHTML 을 바꾸되, 같은 초상 그림(<img data-por>)은 원래 요소를 다시 끼운다.
+ *  휴대폰은 그림 요소를 새로 만들 때마다 한 프레임 동안 비어 보여 진영색 바탕이 깜빡였다 */
+function setHTMLKeepImgs(box, html) {
+  const old = new Map();
+  for (const img of box.querySelectorAll('img[data-por]')) old.set(`${img.dataset.por}|${img.getAttribute('src')}`, img);
+  box.innerHTML = html;
+  for (const img of box.querySelectorAll('img[data-por]')) {
+    const keep = old.get(`${img.dataset.por}|${img.getAttribute('src')}`);
+    if (keep) { img.replaceWith(keep); old.delete(`${img.dataset.por}|${img.getAttribute('src')}`); }
+  }
+}
+
 function seatHTML(p, me, targets, angle, spot) {
   const cls = ['seat', FACTION_CLASS[p.hero.faction]];
   if (!p.alive) cls.push('dead');
@@ -1824,7 +1836,7 @@ function renderTable(me, targets) {
   tableAngles = new Map(all.map((p, k) => [p.id, seatAngle(k, all.length)]));
   tablePos = seatSpots(all.map((p) => tableAngles.get(p.id)));
   const seats = el.querySelector('.seats');
-  seats.innerHTML = all.map((p, k) => seatHTML(p, me, targets, tableAngles.get(p.id), tablePos[k])).join('');
+  setHTMLKeepImgs(seats, all.map((p, k) => seatHTML(p, me, targets, tableAngles.get(p.id), tablePos[k])).join(''));
   fitSeats(seats);
   renderPiles(el);
   drawTableLines(el, all, me);
@@ -3268,6 +3280,7 @@ function onSeatTap(pid) {
       submitAction({ type: 'play', card: G.ui.selected, target: p });
       return;
     }
+    if (t) { sfx('error'); toast('이 장수에게는 쓸 수 없습니다'); return; } // 대상 고르는 중: 정보 창 대신 알림만
   }
   showHeroInfo(p);
 }
@@ -3310,12 +3323,88 @@ function openLink(e) {
   return false;
 }
 
+
+/* ───────── 휴대폰은 홈 화면 웹앱으로만 ─────────
+ * 브라우저 주소창·도구줄이 화면을 가려 가로 화면에서 '턴 종료'가 잘리고, 오프라인 실행도 안 된다.
+ * 그래서 휴대폰 브라우저로 열면 환경별 설치 방법을 보여 준다. (PC 는 그대로 브라우저에서 한다) */
+let installEvt = null;
+if (IN_BROWSER) addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvt = e; const b = document.querySelector('#igInstall'); if (b) b.hidden = false; });
+
+function isStandalone() {
+  return matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches || navigator.standalone === true;
+}
+
+function installGate(roomCode) {
+  if (!IN_BROWSER || isStandalone()) return false;
+  if (!matchMedia('(pointer: coarse)').matches) return false; // PC
+  if (sessionStorage.getItem('cheonha-browser-ok')) return false; // '브라우저에서 계속'을 고른 경우
+  const ua = navigator.userAgent;
+  const ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  const kakao = /KAKAOTALK/i.test(ua);
+  const inapp = kakao || /NAVER\(inapp|Instagram|FBAN|FBAV|Line\/|DaumApps|everytimeApp/i.test(ua);
+  const samsung = /SamsungBrowser/i.test(ua);
+  const iosOther = ios && /CriOS|FxiOS|EdgiOS|Whale/i.test(ua);
+  const share = '<svg class="ig-ic" viewBox="0 0 24 24"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5M5 11v9h14v-9"/></svg>';
+  let steps;
+  if (inapp) {
+    steps = [
+      kakao ? '아래 <b>다른 브라우저로 열기</b>를 누르세요.' : `오른쪽 위(또는 아래) <b>⋯ 메뉴</b> → <b>${ios ? 'Safari로 열기' : '다른 브라우저로 열기'}</b>를 누르세요.`,
+      `열린 ${ios ? 'Safari' : '브라우저'}에서 이 화면의 안내대로 홈 화면에 추가하세요.`,
+    ];
+  } else if (ios) {
+    steps = [
+      iosOther ? `주소창 오른쪽의 <b>공유</b> ${share} 버튼을 누르세요.` : `화면 아래(또는 위)의 <b>공유</b> ${share} 버튼을 누르세요.`,
+      '목록을 내려 <b>홈 화면에 추가</b>를 누르세요.',
+      '오른쪽 위 <b>추가</b>를 누른 뒤, 홈 화면의 <b>천하쟁패</b> 아이콘으로 여세요.',
+    ];
+  } else if (samsung) {
+    steps = [
+      '아래 <b>앱 설치</b> 버튼을 누르거나, 화면 아래 <b>≡ 메뉴</b> → <b>현재 페이지 추가</b> → <b>홈 화면</b>을 고르세요.',
+      '홈 화면의 <b>천하쟁패</b> 아이콘으로 여세요.',
+    ];
+  } else {
+    steps = [
+      '아래 <b>앱 설치</b> 버튼을 누르거나, 오른쪽 위 <b>⋮ 메뉴</b> → <b>앱 설치</b>(또는 <b>홈 화면에 추가</b>)를 고르세요.',
+      '홈 화면의 <b>천하쟁패</b> 아이콘으로 여세요.',
+    ];
+  }
+  const el = document.createElement('div');
+  el.id = 'installGate';
+  el.innerHTML = `<div class="ig-box">
+    <img class="ig-logo" src="icons/icon-192.png" alt="">
+    <h2>천하쟁패는 앱으로 설치해서 즐겨 주세요</h2>
+    <p class="muted">홈 화면에 추가하면 전체 화면으로 열리고, 인터넷이 없어도 실행됩니다.</p>
+    <ol class="ig-steps">${steps.map((t) => `<li>${t}</li>`).join('')}</ol>
+    ${kakao ? '<button class="primary big" id="igExternal">다른 브라우저로 열기</button>' : ''}
+    ${!ios && !inapp ? `<button class="primary big" id="igInstall"${installEvt ? '' : ' hidden'}>앱 설치</button>` : ''}
+    ${roomCode ? `<p class="ig-room">초대받은 방 코드 <b>${esc(roomCode)}</b><br><small class="muted">설치한 앱에서 <b>방 참가</b>를 누르고 이 코드를 넣으세요.</small></p>` : ''}
+    <button class="ig-skip" id="igSkip">설치하지 않고 브라우저에서 하기</button>
+  </div>`;
+  document.body.appendChild(el);
+  el.addEventListener('click', async (e) => {
+    if (e.target.closest('#igExternal')) {
+      location.href = 'kakaotalk://web/openExternal?url=' + encodeURIComponent(location.href);
+    } else if (e.target.closest('#igInstall') && installEvt) {
+      installEvt.prompt();
+      try { await installEvt.userChoice; } catch (err) { /* 무시 */ }
+      installEvt = null;
+    } else if (e.target.closest('#igSkip')) {
+      sessionStorage.setItem('cheonha-browser-ok', '1');
+      el.remove();
+      if (roomCode) showJoin(roomCode); else showStart();
+    }
+  });
+  return true;
+}
+
 function bind() {
   bindHoverTip();
   bindHand();
   $('#opponents').addEventListener('click', (e) => {
     if (G && e.target.closest('#discPile')) { showDiscard(); return; }
-    const info = e.target.closest('[data-info]');
+    // 카드를 골라 대상을 찾는 중에는 정보 창을 띄우지 않고, 자리(장비 포함)를 누르면 대상 고르기만 한다
+    const aiming = G && G.ui.awaiting && G.ui.selected;
+    const info = !aiming && e.target.closest('[data-info]');
     if (info && G) { showCardInfo(info.dataset.info); return; }
     const s = e.target.closest('[data-pid]');
     if (s && G) onSeatTap(+s.dataset.pid);
@@ -3369,7 +3458,9 @@ if (IN_BROWSER) {
   bindNet();
   // 초대 링크(#room=ABCD)로 열면 바로 참가 화면
   const inv = /#room=([A-Z0-9]{4})/i.exec(location.hash);
-  if (inv) {
+  if (installGate(inv && inv[1].toUpperCase())) {
+    // 휴대폰 브라우저: 홈 화면에 설치해서 열도록 안내만 띄운다
+  } else if (inv) {
     history.replaceState(null, '', location.pathname + location.search);
     showJoin(inv[1].toUpperCase());
   } else showStart();

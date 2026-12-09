@@ -14,7 +14,7 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&
 const IN_BROWSER = typeof window !== 'undefined';
 /** 게임 버전. 올릴 때마다 sw.js 의 VERSION(cheonha-vNN)과 같은 숫자로 함께 올린다.
  *  온라인 방은 방장과 버전이 같아야 들어갈 수 있다 (규칙·통신이 바뀌었을 수 있으므로) */
-const APP_VERSION = 'v100';
+const APP_VERSION = 'v101';
 
 let G = null;
 let uid = 0;
@@ -827,6 +827,14 @@ function timerReset() {
 function timerPause() { if (!TIMER.paused && !NETW()?.role) TIMER.paused = Date.now(); }
 function timerResume() { TIMER.paused = 0; }
 
+/** 남은 시간 막대. 창을 다시 그려도 가득 찼다가 줄어드는 일이 없게 지금 남은 만큼으로 그린다 */
+function ptimerHTML() {
+  const P = TIMER.prompt;
+  const rem = P ? Math.max(0, P.end - Date.now()) : 1;
+  const k = P ? Math.max(0, Math.min(1, rem / P.total)) : 1;
+  return `<div class="ptimer"><i class="${P && rem < 4000 ? 'low' : ''}" style="width:${(k * 100).toFixed(1)}%"></i></div>`;
+}
+
 function timerTick() {
   const now = Date.now();
   const dt = now - TIMER.last;
@@ -1515,7 +1523,7 @@ function humanDiscard(p, n, sec) {
       openModal(`
         <h2>손패 버리기</h2>
         <p class="sub">손패 한도는 ${handLimit(p)}장입니다. ${n}장을 골라 버리세요.${sec ? ' 시간이 끝나면 자동으로 고릅니다.' : ''}</p>
-        ${sec ? '<div class="ptimer"><i></i></div>' : ''}
+        ${sec ? ptimerHTML() : ''}
         <div class="pick">${p.hand.map((c) => cardHTML(c, { pick: picked.has(c.id) })).join('')}</div>
         <button class="primary big" data-act="ok" ${picked.size === n ? '' : 'disabled'}>버리기 (${picked.size}/${n})</button>`);
       setModalHandler((e) => {
@@ -1523,7 +1531,11 @@ function humanDiscard(p, n, sec) {
         if (cardEl) {
           const id = +cardEl.dataset.cid;
           if (picked.has(id)) picked.delete(id);
-          else if (picked.size < n) picked.add(id);
+          else {
+            // 다 고른 상태에서 다른 카드를 누르면 가장 먼저 고른 것을 빼고 바꾼다
+            if (picked.size >= n) picked.delete(picked.values().next().value);
+            picked.add(id);
+          }
           sfx('select');
           paint();
           return;
@@ -1550,7 +1562,7 @@ function askHuman(msg, options, sub = '', sec = 0) {
     openModal(`
       <p class="ask">${msg}</p>
       ${sub ? `<p class="sub">${sub}</p>` : ''}
-      ${sec ? '<div class="ptimer"><i></i></div>' : ''}
+      ${sec ? ptimerHTML() : ''}
       <div class="btns">${options.map((o, i) => `<button data-opt="${i}" class="${i === 0 ? 'primary' : ''}">${o.label}</button>`).join('')}</div>`, 'ask');
     setModalHandler((e) => {
       const b = e.target.closest('[data-opt]');
@@ -2520,7 +2532,7 @@ function pickHero(role, options, sec = 0) {
       <div class="myrole"><span class="role r-${role} lg">${ROLES[role].name}</span></div>
       <p class="sub">${ROLES[role].goal}</p>
       <div class="label">장수를 고르세요</div>
-      ${sec ? '<div class="ptimer"><i></i></div>' : ''}
+      ${sec ? ptimerHTML() : ''}
       <div class="heroes">${options.map((h) => `
         <button class="hero ${FACTION_CLASS[h.faction]}" data-hero="${h.id}">
           <span class="por">${portraitHTML(h)}</span>

@@ -1423,3 +1423,6 @@ h2 .ver { font-size: 12px; font-weight: 400; margin-left: 4px; }
 .gcard.g-tuntian { --gc: #d9c35a; }
 /* 홀수일 때 둘째 줄에 혼자 남은 카드는 가운데로 */
 .seat .gear .gcard:last-child:nth-child(odd):not(:first-child) { grid-row: span 2; align-self: center; }
+
+/* 기록 줄이 많아져도 줄을 눌러 겹치지 않게: 줄 높이는 그대로, 넘치는 옛 줄은 위로 잘린다 */
+#logBar .ll { flex: none; }
